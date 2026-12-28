@@ -1,0 +1,1 @@
+export const DEFAULT_NOW = '2026-12-23T10:00:00+05:30';

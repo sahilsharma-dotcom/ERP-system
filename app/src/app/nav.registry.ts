@@ -1,0 +1,53 @@
+import type { LucideIcon } from 'lucide-react';
+import { createRegistry } from '@/lib/registry';
+import { canAccess, matchRoute } from './routes.registry';
+import type { Session } from '@/types';
+
+export type NavGroup =
+  | 'overview' | 'gate' | 'procurement' | 'production' | 'quality' | 'inventory' | 'sales' | 'approvals'
+  | 'masters' | 'reports';
+
+export const NAV_GROUPS: { id: NavGroup; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'gate', label: 'Gate & Weighbridge' },
+  { id: 'procurement', label: 'Procurement' },
+  { id: 'production', label: 'Production' },
+  { id: 'quality', label: 'Quality' },
+  { id: 'inventory', label: 'Inventory' },
+  { id: 'sales', label: 'Sales & Dispatch' },
+  { id: 'approvals', label: 'Approvals' },
+  { id: 'reports', label: 'Reports' },
+  { id: 'masters', label: 'Masters' },
+];
+
+export interface NavEntry {
+  id: string;
+  /** Must match a registered route path; visibility follows that route's roles/plants. */
+  path: string;
+  label: string;
+  group: NavGroup;
+  icon?: LucideIcon;
+  order?: number;
+  /** Show in the mobile bottom bar (first 4 visible win). */
+  mobile?: boolean;
+  /** Optional badge count, re-evaluated whenever data changes. */
+  badge?: () => number | Promise<number>;
+}
+
+const reg = createRegistry<NavEntry>('nav');
+
+export const registerNav = (n: NavEntry): NavEntry => reg.register(n);
+export const listNav = (): NavEntry[] => reg.list();
+/** Test-only. */
+export const __unregisterNav = (id: string) => reg.unregister(id);
+
+/** Nav entries the session may see, sorted by group then order. */
+export function visibleNav(session: Session | null): NavEntry[] {
+  const gi = (g: NavGroup) => NAV_GROUPS.findIndex((x) => x.id === g);
+  return listNav()
+    .filter((n) => {
+      const r = matchRoute(n.path);
+      return !!r && canAccess(r, session);
+    })
+    .sort((a, b) => gi(a.group) - gi(b.group) || (a.order ?? 50) - (b.order ?? 50) || a.label.localeCompare(b.label));
+}

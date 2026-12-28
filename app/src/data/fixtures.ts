@@ -1,0 +1,50 @@
+import { emptyDb, type CollectionName } from '@/store/schema';
+import { getDb, replaceDb, transact } from '@/store/db';
+import { istDate, now } from '@/lib/time';
+import { seedsFor, type FixtureName } from './seed.registry';
+import { PLM_MACHINES, PLX_MACHINES } from './base';
+
+/** Replace the db with a freshly built fixture. Deterministic for a given clock. */
+export function loadFixture(name: FixtureName = 'demo'): void {
+  replaceDb(emptyDb());
+  const n = now();
+  const ctx = { now: n, today: istDate(n), fixture: name };
+  transact((db) => {
+    for (const s of seedsFor(name)) s.build(db, ctx);
+    db.meta = { fixture: name, seededAt: n.toISOString() };
+  });
+}
+
+/** Master data a fresh start keeps. Everything else (stock, documents, logs, approvals) is cleared. */
+const MASTER_COLLECTIONS: CollectionName[] = ['items', 'grades', 'zones', 'machines', 'stages', 'parties', 'priceList'];
+/** kv keys a fresh start keeps (greeting, dashboard targets). */
+const KEEP_KV = /^(hello:|dashboard:targets:)/;
+
+/**
+ * Fresh start: the same plants, catalogue, machines, dealers, customers and price list as the demo,
+ * but no history: empty zones, no documents, no shift logs, no approvals. Doc numbers restart at 0001.
+ * For experimenting from a clean slate.
+ */
+export function loadFreshStart(): void {
+  loadFixture('demo');
+  const base = new Map([...PLX_MACHINES, ...PLM_MACHINES].map((m) => [m.id, m.status]));
+  transact((db) => {
+    const fresh = emptyDb();
+    for (const c of MASTER_COLLECTIONS) (fresh as Record<string, unknown>)[c] = db[c];
+    fresh.plants = db.plants;
+    fresh.settings = db.settings;
+    // Keep id counters so new masters never collide with kept ones; restart document numbers.
+    fresh.counters = Object.fromEntries(Object.entries(db.counters).filter(([k]) => k.startsWith('id:')));
+    fresh.kv = Object.fromEntries(Object.entries(db.kv).filter(([k]) => KEEP_KV.test(k)));
+    fresh.meta = { fixture: 'fresh', seededAt: db.meta.seededAt };
+    for (const m of Object.values(fresh.machines)) {
+      const s = base.get(m.id);
+      if (s) m.status = s;
+    }
+    Object.assign(db, fresh);
+  });
+}
+
+export type DataMode = 'demo' | 'fresh';
+/** Which data set the app is running on. Any test fixture counts as demo. */
+export const dataMode = (): DataMode => (getDb().meta.fixture === 'fresh' ? 'fresh' : 'demo');
