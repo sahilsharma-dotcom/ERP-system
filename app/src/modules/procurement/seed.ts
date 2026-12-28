@@ -1,5 +1,5 @@
 /**
- * `procurement` fixture (test-cases/README): 15 scrap dealers + 60 days of past scrap receipts
+ * `procurement` fixture (.scratch/erp-prototype/test-cases/README.md): 15 scrap dealers + 60 days of past scrap receipts
  * with approved rates, plus today's trucks in flight at every stage. Deterministic for a given
  * clock (seededRandom) and relative to ctx.now. Seeds never post stock (history is reference data).
  */

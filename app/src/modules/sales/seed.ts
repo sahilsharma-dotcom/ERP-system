@@ -1,5 +1,5 @@
 /**
- * Sales fixture (test-cases/README.md `sales`): 10 generic customers per plant, the price list
+ * Sales fixture (.scratch/erp-prototype/test-cases/README.md `sales`): 10 generic customers per plant, the price list
  * (order 10) and QC-passed FG lots in the FG Godown (order 30). Names are generic, GSTINs are placeholders.
  */
 import { registerSeed, type SeedContext } from '@/data/seed.registry';

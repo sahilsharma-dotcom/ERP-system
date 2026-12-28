@@ -1,6 +1,6 @@
 # Pashupati ERP Prototype: Implementation Order
 
-**Stories:** [ERP_User_Stories.md](ERP_User_Stories.md) · **Scope:** [ERP_Prototype_Scope.md](ERP_Prototype_Scope.md)
+**Stories:** [ERP_User_Stories.md](ERP_User_Stories.md) · **Scope:** [spec.md](spec.md)
 **Purpose:** this file sets the exact order in which the 57 stories are built, and which ones can run at the same time.
 
 ---

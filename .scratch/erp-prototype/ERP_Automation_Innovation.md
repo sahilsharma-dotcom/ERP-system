@@ -3,7 +3,7 @@
 **Date:** 24-Dec-2026
 **Covers:** Pashupati Polytex (recycling) and Pashupati Laminators (packaging)
 **Status:** Ideas for discussion. Nothing here is built or agreed with the client.
-**Related:** [Scope](ERP_Prototype_Scope.md) · [User stories](ERP_User_Stories.md)
+**Related:** [Scope](spec.md) · [User stories](ERP_User_Stories.md)
 
 ---
 

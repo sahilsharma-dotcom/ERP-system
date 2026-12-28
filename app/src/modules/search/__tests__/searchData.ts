@@ -3,7 +3,7 @@ import type { GatePass, Grn, Invoice, Lot, Party, PurchaseOrder, SalesOrder, Scr
 
 const AT = '2026-12-23T04:30:00.000Z';
 
-/** Small cross-module data set for search tests (standard values from test-cases/README.md). */
+/** Small cross-module data set for search tests (standard values from .scratch/erp-prototype/test-cases/README.md). */
 export function seedSearchData() {
   transact((db) => {
     const party = (id: string, name: string, p: Partial<Party> = {}): Party => ({

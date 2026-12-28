@@ -1,6 +1,6 @@
 # Pashupati ERP Prototype: User Stories (Vertical Slices)
 
-**Source of truth for scope:** [ERP_Prototype_Scope.md](ERP_Prototype_Scope.md)
+**Source of truth for scope:** [spec.md](spec.md)
 **Product Owner view:** each story is a **thin vertical slice**. One story covers the UI screen, the mock-API function, the store slice, the seed data and the business rules for **one user outcome**, so it can be demoed on its own once it is merged.
 **Who picks these up:** independent coding agents, working in parallel.
 

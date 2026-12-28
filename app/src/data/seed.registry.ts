@@ -2,7 +2,7 @@ import { createRegistry } from '@/lib/registry';
 import type { DbDraft } from '@/store/db';
 
 /**
- * Named fixtures (test-cases/README.md). A fixture includes its parents' seeds.
+ * Named fixtures (.scratch/erp-prototype/test-cases/README.md). A fixture includes its parents' seeds.
  * `demo` (S-B0) includes everything and is what the app boots with.
  */
 export type FixtureName = 'empty' | 'procurement' | 'production' | 'sales' | 'laminators' | 'demo';

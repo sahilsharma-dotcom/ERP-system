@@ -1,5 +1,5 @@
 /**
- * Milestone journey steps (test-cases/E10_E11 "Milestone Journeys"), shared by JM1/JM2/JM3/JALL specs.
+ * Milestone journey steps (.scratch/erp-prototype/test-cases/E10_E11 "Milestone Journeys"), shared by JM1/JM2/JM3/JALL specs.
  * Every journey starts from Reset demo data with the clock fixed at 23-Dec-2026 10:00 IST (shift A).
  */
 import { expect, type Page } from '@playwright/test';

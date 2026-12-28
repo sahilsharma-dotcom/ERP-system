@@ -2,7 +2,7 @@ import { postStockMovement } from '@/lib/stock';
 import { transact } from '@/store';
 import type { ShiftLogInput } from '../service';
 
-/** Standard shift log (test-cases/README.md): Wash Line 2, 12,400 kg Clear bales → 10,250 kg Natural flakes. */
+/** Standard shift log (.scratch/erp-prototype/test-cases/README.md): Wash Line 2, 12,400 kg Clear bales → 10,250 kg Natural flakes. */
 export const STANDARD: ShiftLogInput = {
   date: '2026-12-23',
   shift: 'A',

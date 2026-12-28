@@ -1,4 +1,4 @@
-/** Test helpers for the scrap flow (standard test values from test-cases/README). */
+/** Test helpers for the scrap flow (standard test values from .scratch/erp-prototype/test-cases/README.md). */
 import { api } from '@/api';
 import { transact } from '@/store/db';
 import { istDate, now } from '@/lib/time';
