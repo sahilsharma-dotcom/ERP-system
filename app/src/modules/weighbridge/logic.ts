@@ -41,3 +41,19 @@ export function simulateReading(purpose: WeighPurpose, first?: number): number {
   if (first >= 9000) return simulateWeight('tare', first);
   return Math.min(WEIGHT_MAX, Math.max(first + 1000, simulateWeight('gross')));
 }
+
+// ─────────────────────────── Unusual tare (ticket 20) ───────────────────────────
+
+/** Past visits needed before a vehicle's tare is compared with its average. */
+export const TARE_MIN_VISITS = 3;
+
+/**
+ * How far `tare` is from the average of `pastTares` (signed %, + = heavier). Null with fewer than
+ * TARE_MIN_VISITS past visits.
+ */
+export function tareDeviation(tare: number, pastTares: number[]): { avgTare: number; diffPct: number; visits: number } | null {
+  if (pastTares.length < TARE_MIN_VISITS) return null;
+  const avgTare = Math.round(pastTares.reduce((a, b) => a + b, 0) / pastTares.length);
+  const diffPct = Math.round(((tare - avgTare) / avgTare) * 10000) / 100;
+  return { avgTare, diffPct, visits: pastTares.length };
+}
