@@ -99,3 +99,12 @@ describe('MP-17 Payment hold', () => {
     expect(await holds()).toEqual([]);
   });
 });
+
+describe('MP-RV Payment hold at every plant', () => {
+  it('TC-MPRV-11 the payment-hold rule is listed for every plant, not just the scrap plant', async () => {
+    for (const plant of ['PLX', 'PLM'] as const) {
+      asRole('PH', plant);
+      expect((await api.automations.rules()).map((r) => r.id)).toContain('bill.paymentHold');
+    }
+  });
+});

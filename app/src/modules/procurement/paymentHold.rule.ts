@@ -16,7 +16,6 @@ export const paymentHoldRule: AutomationRule = {
   title: 'Payment hold on bill vs GRN',
   description: 'Puts a new Purchase bill on payment hold when its amount differs from the GRN value by more than the set %. The Plant Head approves the difference before it can be paid.',
   settings: [{ key: 'pct', label: 'Hold above', unit: '%', default: DEFAULT_BILL_GRN_TOLERANCE_PCT, min: 0 }],
-  plants: ['PLX'],
   trigger: onEvent('bill.created', (ctx, { billId }) => {
     const b = getDb().bills[billId];
     if (!b || b.plant !== ctx.plant) return;
