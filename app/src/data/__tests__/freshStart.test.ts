@@ -24,7 +24,7 @@ describe('Fresh start data mode', () => {
     expect(db.plants.PLX && db.plants.PLM).toBeTruthy();
     for (const c of ['stockMovements', 'lots', 'gatePasses', 'scrapReceipts', 'purchaseOrders', 'grns', 'bills', 'shiftLogs',
       'productionOrders', 'quotes', 'salesOrders', 'dispatches', 'invoices', 'scrapSales', 'zoneTransfers', 'materialIssues',
-      'approvals', 'purchaseRequests'] as const) {
+      'approvals', 'purchaseRequests', 'automationLog', 'outbox'] as const) {
       expect(Object.keys(db[c]), c).toHaveLength(0);
     }
   });

@@ -8,7 +8,7 @@ import { activePlant, currentRole, requireRole } from '@/store/session';
 import { nowIso } from '@/lib/time';
 import { current } from 'immer';
 import { getApprovalType, type ApproveContext } from './approval.registry';
-import type { ApprovalItem, ApprovalStatus, RoleCode } from '@/types';
+import type { ApprovalItem, ApprovalStatus, PlantCode, RoleCode } from '@/types';
 
 export class UnknownApprovalTypeError extends AppError {
   constructor(type: string) {
@@ -127,3 +127,9 @@ export function reject(id: string, reason: string): ApprovalItem {
     return item;
   });
 }
+
+/** Every PENDING item of a plant, whoever raised it, oldest first (automations, ticket 16). */
+export const pendingForPlant = (plant: PlantCode): ApprovalItem[] =>
+  Object.values(getDb().approvals)
+    .filter((a) => a.plant === plant && a.status === 'PENDING')
+    .sort((a, b) => a.raisedAt.localeCompare(b.raisedAt));
