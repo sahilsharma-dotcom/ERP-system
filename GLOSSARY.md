@@ -178,6 +178,10 @@ _Avoid_: SO (in prose), booking
 Finished goods picked from the FG Godown, loaded and sent to a **Customer** against a **Sales order**.
 _Avoid_: Delivery, shipment
 
+**Weight hold**:
+A stop on a **Dispatch**'s **Gate pass** when its **Weigh slip** net weight differs from the invoiced weight by more than the plant tolerance (default 0.5%). The truck cannot be marked OUT until the Plant Head releases the hold with a reason, or sends the Dispatch back for reloading and a new weighing. A weight hold is an approval.
+_Avoid_: Weight block, short-load flag
+
 **Tax invoice**:
 The GST invoice for a **Dispatch**.
 _Avoid_: Bill, sales bill
