@@ -14,6 +14,7 @@ import { activePlant, currentRole, requireRole } from '@/store/session';
 import { createApproval } from '@/modules/approvals/service';
 import type { GatePass, GatePassStatus, GatePassType, ReturnableItem, RoleCode, ScrapReceiptStatus } from '@/types';
 import { ExitBlockedError } from './errors';
+import { weightHoldCheck } from '@/modules/sales/weightHold.service';
 
 export const GATE_PASS_APPROVAL = 'GATE_PASS';
 export const GATE_ROLES: RoleCode[] = ['GS', 'PH'];
@@ -117,6 +118,7 @@ export function exitChecklist(gp: GatePass, opts: { sealNo?: string } = {}): Exi
       { key: 'invoice', label: 'Tax invoice', done: invoiced, missing: 'Invoice missing' },
       { key: 'ewayBill', label: 'E-way bill no.', done: eway, missing: 'E-way bill no. missing' },
       { key: 'seal', label: 'Seal no. entered', done: seal, missing: 'Seal no. missing' },
+      ...[weightHoldCheck(gp.id)].filter((w) => !!w).map((w) => ({ key: 'weightHold', ...w })), // ticket 14
     ]);
   }
   // INWARD

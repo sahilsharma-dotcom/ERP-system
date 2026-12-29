@@ -18,6 +18,7 @@ import { grossTare, PURPOSES, simulateReading, validateWeight } from '../logic';
 import type { SlipView } from '../service';
 import type { WeighDocType, WeighPurpose } from '../types';
 import { DOC_TYPES } from '../links';
+import { TareAlertBadge } from '../components/TareAlert';
 
 const WEIGH_ROLES = ['WB', 'PH'];
 
@@ -42,7 +43,7 @@ export function WeighbridgeRegisterPage() {
     { key: 'purpose', header: 'Purpose', accessor: (r) => r.purposeLabel },
     { key: 'party', header: 'Party', accessor: (r) => r.partyName ?? '', cell: (r) => r.partyName ?? '—' },
     { key: 'gross', header: 'Gross', align: 'right', accessor: (r) => r.gross, cell: (r) => <span className="num">{r.gross !== undefined ? formatKg(r.gross) : '—'}</span> },
-    { key: 'tare', header: 'Tare', align: 'right', accessor: (r) => r.tare, cell: (r) => <span className="num">{r.tare !== undefined ? formatKg(r.tare) : '—'}</span> },
+    { key: 'tare', header: 'Tare', align: 'right', accessor: (r) => r.tare, cell: (r) => <div className="flex flex-col items-end gap-1"><span className="num">{r.tare !== undefined ? formatKg(r.tare) : '—'}</span><TareAlertBadge alert={r.tareAlert} /></div> },
     { key: 'net', header: 'Net', align: 'right', accessor: (r) => r.net,
       cell: (r) => (r.net !== undefined ? <span className="num font-semibold">{formatKg(r.net)}</span> : <span className="num text-muted">1st {formatKg(r.firstWeight)}</span>) },
     { key: 'fee', header: 'Fee', align: 'right', accessor: (r) => r.fee, cell: (r) => (r.fee !== undefined ? <span className="num">{formatINR(r.fee, 0)}</span> : '') },

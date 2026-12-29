@@ -60,6 +60,7 @@ _Avoid_: RGP, loan out
 The weighbridge record of a truck's gross weight (loaded) and tare weight (empty). Net weight is the difference.
 Every truck weighed at the plant gets one, whatever it was weighed for (its purpose: Scrap inward, RM inward, Sales dispatch, Scrap sale or Empty/Other). It is captured as a first and a second weight; the higher is the gross and the lower the tare, so inward and outward trucks both work. A slip with only the first weight is **Open**. All slips at a plant form the **Weighbridge register**.
 A slip can be linked to a **Gate pass** and to one document (Scrap receipt, Dispatch, GRN or Scrap sale); a document has at most one slip. Weighing a **Scrap receipt** creates its slip, which follows the receipt and cannot be relinked.
+A new slip links itself to the vehicle's open Gate pass when exactly one matches. An **Unusual tare** alert is raised when a vehicle's tare is off its average over at least 3 past visits by more than the plant's limit (default 2%).
 _Avoid_: Weighment, kanta parchi
 
 **Scrap receipt**:
@@ -177,6 +178,10 @@ _Avoid_: SO (in prose), booking
 **Dispatch**:
 Finished goods picked from the FG Godown, loaded and sent to a **Customer** against a **Sales order**.
 _Avoid_: Delivery, shipment
+
+**Weight hold**:
+A stop on a **Dispatch**'s **Gate pass** when its **Weigh slip** net weight differs from the invoiced weight by more than the plant tolerance (default 0.5%). The truck cannot be marked OUT until the Plant Head releases the hold with a reason, or sends the Dispatch back for reloading and a new weighing. A weight hold is an approval.
+_Avoid_: Weight block, short-load flag
 
 **Tax invoice**:
 The GST invoice for a **Dispatch**.

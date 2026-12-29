@@ -4,12 +4,12 @@
 
 **Blocked by:** 12 (Weigh slip links)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: stories 59, 70–71. Test ids: TC-MP14-xx.
 
-- [ ] A weight hold is a new approval type; the Gate pass checks "is this on hold?" through the approvals interface (no copied status field)
-- [ ] Both mark-OUT paths (gate and sales) refuse a held Gate pass
-- [ ] Release with a reason lets the Gate pass go OUT; "reload" returns the Dispatch for a new weighing
-- [ ] Within tolerance, no hold is raised
-- [ ] The Dispatch page shows loaded net vs invoiced weight and the difference
+- [x] A weight hold is a new approval type; the Gate pass checks "is this on hold?" through the approvals interface (no copied status field)
+- [x] Both mark-OUT paths (gate and sales) refuse a held Gate pass
+- [x] Release with a reason lets the Gate pass go OUT; "reload" returns the Dispatch for a new weighing
+- [x] Within tolerance, no hold is raised
+- [x] The Dispatch page shows loaded net vs invoiced weight and the difference

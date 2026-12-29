@@ -14,6 +14,7 @@ import { notify } from '@/lib/notify';
 import { weighbridgeApi } from '../api';
 import type { SlipView } from '../service';
 import type { WeighDocType } from '../types';
+import { TareAlertNote } from './TareAlert';
 
 const LINK_ROLES = ['WB', 'PH', 'SD'];
 const PRINT_ROLES = ['WB', 'PH'];
@@ -45,6 +46,7 @@ export function WeighSlipCard({ docType, docId, vehicleNo }: { docType: WeighDoc
             <div><dt className="text-muted">Tare</dt><dd className="font-semibold text-ink">{slip.tare !== undefined ? formatKg(slip.tare) : '—'}</dd></div>
             <div><dt className="text-muted">Net</dt><dd className="font-semibold text-ink">{slipNet(slip)}</dd></div>
           </dl>
+          <TareAlertNote alert={slip.tareAlert} />
           <div className="text-[12px] text-muted">
             <span className="font-mono">{slip.vehicleNo}</span> · {formatDate(slip.firstAt)}{slip.gatePassNo ? <> · Gate pass <span className="num">{slip.gatePassNo}</span></> : null}
           </div>

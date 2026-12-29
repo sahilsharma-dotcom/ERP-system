@@ -53,6 +53,10 @@ export function cancelVoucher(id: string, reason: string): Voucher {
   if (v.origin && !VOUCHER_TYPES.includes(v.origin.type)) {
     throw new InvalidTransitionError(`${label(v)} was raised from ${v.origin.no ?? v.origin.type}; correct it there`);
   }
+  // Ticket 08: its bill adjustments are recorded as bill payments in procurement, which has no reversal.
+  if (v.payment?.adjustments.some((a) => a.type !== 'DE')) {
+    throw new InvalidTransitionError(`${label(v)} paid Purchase bills; those payments can't be reversed here`);
+  }
   const active = notesAgainst(v.id).filter((n) => n.status === 'POSTED');
   if (active.length) {
     throw new InvalidTransitionError(`Cancel its notes first (${active.map(label).join(', ')})`);

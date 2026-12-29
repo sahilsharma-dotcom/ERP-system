@@ -4,6 +4,7 @@ import { PrintDocument, PrintTable } from '@/components/print/PrintDocument';
 import { ErrorState } from '@/components/EmptyState';
 import { Skeleton } from '@/components/ui/misc';
 import { formatDateTime, formatINR, formatKg } from '@/lib/format';
+import { TareAlertNote } from '../components/TareAlert';
 
 /** Printable weigh slip from the Weighbridge register: proof of weight for the driver. */
 export function WeighSlipPrintPage() {
@@ -31,6 +32,7 @@ export function WeighSlipPrintPage() {
           rows={[['Gross (loaded)', formatKg(s.gross), formatDateTime(s.grossAt)], ['Tare (empty)', formatKg(s.tare), formatDateTime(s.tareAt)]]}
           foot={[['Net weight', formatKg(s.net), '']]} />
       )}
+      <div className="mt-4"><TareAlertNote alert={s.tareAlert} /></div>
       <p className="mt-4 text-[11.5px] text-ink-2">Weights captured on the plant weighbridge. Gross is the higher reading, tare the lower; Net = Gross − Tare.</p>
     </PrintDocument>
   );

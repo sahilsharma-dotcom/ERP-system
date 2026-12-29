@@ -10,7 +10,8 @@ import type { Party, PlantCode, Session } from '@/types';
 import { matchScore, tokenize, type SearchField } from './logic';
 
 export type SearchGroupId =
-  | 'receipts' | 'gatePasses' | 'lots' | 'salesOrders' | 'invoices' | 'parties' | 'purchaseOrders' | 'grns' | 'bills' | 'quotes' | 'screens';
+  | 'receipts' | 'gatePasses' | 'lots' | 'salesOrders' | 'invoices' | 'parties' | 'purchaseOrders' | 'grns' | 'bills' | 'quotes' | 'screens'
+  | 'weighSlips';
 
 export const SEARCH_GROUPS: { id: SearchGroupId; label: string }[] = [
   { id: 'receipts', label: 'Receipts' },
@@ -23,6 +24,7 @@ export const SEARCH_GROUPS: { id: SearchGroupId; label: string }[] = [
   { id: 'grns', label: 'GRNs' },
   { id: 'bills', label: 'Bills' },
   { id: 'quotes', label: 'Quotes' },
+  { id: 'weighSlips', label: 'Weigh slips' },
   { id: 'screens', label: 'Screens' },
 ];
 
@@ -129,6 +131,12 @@ function candidates(plant: PlantCode): Record<Exclude<SearchGroupId, 'screens'>,
       id: q.id, title: q.quoteNo, subtitle: pLabel(q.customerId), badge: q.status, at: q.createdAt,
       fields: [{ text: q.quoteNo, weight: 'doc' }, { text: pName(q.customerId), weight: 'party' }],
       paths: ['/sales/quotes/:id', '/sales/quotes'],
+    })),
+    // Ticket 15: weigh slips by slip no or vehicle no (and party).
+    weighSlips: on(db.weighSlips).map((w) => ({
+      id: w.id, title: w.slipNo, subtitle: join(w.vehicleNo, pLabel(w.partyId) ?? w.partyName, w.net !== undefined && `${w.net.toLocaleString('en-IN')} kg net`), badge: w.status, at: w.firstAt,
+      fields: [{ text: w.slipNo, weight: 'doc' }, { text: w.vehicleNo, weight: 'vehicle' }, { text: pName(w.partyId) ?? w.partyName, weight: 'party' }],
+      paths: ['/weighbridge/slips/:id/print', '/weighbridge'],
     })),
   };
 }
