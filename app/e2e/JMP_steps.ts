@@ -135,7 +135,11 @@ export async function mpReleaseHold(page: Page, d: DispatchRef): Promise<void> {
   await expect.poll(() => store<string>(page, `(db) => Object.values(db.approvals).find((a) => a.type === 'WEIGHT_HOLD' && a.refId === ${JSON.stringify(d.gatePassId)}).status`)).toBe('APPROVED');
 }
 
-/** Sum of debits and credits (paise) of a plant's books, read from the persisted store. */
-export const booksOf = (page: Page, plant: PlantCode) =>
-  store<{ dr: number; cr: number; n: number }>(page, `(db) => Object.values(db.postings).filter((p) => p.plant === ${JSON.stringify(plant)})
-    .reduce((t, p) => ({ dr: t.dr + Math.round(p.debit * 100), cr: t.cr + Math.round(p.credit * 100), n: t.n + 1 }), { dr: 0, cr: 0, n: 0 })`);
+interface TrialBalance { plant: string; debit: number; credit: number; entries: number }
+
+/** Debit and credit totals (paise) of a plant's books, through `api.accounts.trialBalance` (as booksInvariant.test.ts checks). */
+export async function booksOf(page: Page, plant: PlantCode): Promise<{ dr: number; cr: number; n: number }> {
+  const tb = await page.evaluate((p) => (window as unknown as { __erp: { api: { accounts: { trialBalance: (plant: string) => Promise<TrialBalance> } } } })
+    .__erp.api.accounts.trialBalance(p), plant);
+  return { dr: Math.round(tb.debit * 100), cr: Math.round(tb.credit * 100), n: tb.entries };
+}

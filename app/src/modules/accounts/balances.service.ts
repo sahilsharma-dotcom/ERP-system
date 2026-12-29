@@ -4,6 +4,7 @@
  */
 import { getDb } from '@/store/db';
 import { activePlant, requireRole } from '@/store/session';
+import type { PlantCode } from '@/types';
 import { ACCOUNTS_ROLES, listAccounts } from './service';
 
 export interface PartyBalanceRow {
@@ -40,4 +41,27 @@ export function partyBalances(opts: { limit?: number } = {}): PartyBalances {
       .sort((a, b) => b.balance - a.balance || a.name.localeCompare(b.name))
       .slice(0, limit);
   return { creditors: rows('SUNDRY_CREDITORS', -1), debtors: rows('SUNDRY_DEBTORS', 1) };
+}
+
+export interface TrialBalance {
+  plant: PlantCode;
+  /** Sum of every posting's debit and credit at the plant (they must be equal). */
+  debit: number;
+  credit: number;
+  /** Number of postings. */
+  entries: number;
+}
+
+/** Trial balance totals of a plant (default: the active one), computed from postings like every statement. */
+export function trialBalance(plant: PlantCode = activePlant()): TrialBalance {
+  let dr = 0;
+  let cr = 0;
+  let entries = 0;
+  for (const p of Object.values(getDb().postings ?? {})) {
+    if (p.plant !== plant) continue;
+    dr += Math.round(p.debit * 100);
+    cr += Math.round(p.credit * 100);
+    entries += 1;
+  }
+  return { plant, debit: dr / 100, credit: cr / 100, entries };
 }

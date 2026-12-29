@@ -129,4 +129,21 @@ describe('MP-23 Happy path and books invariant', () => {
     const cust = await api.accounts.statement({ accountId: api.accounts.partyAccountId('C-02') });
     expect(cust.rows.filter((r) => r.sourceId === inv)).toHaveLength(1);
   });
+
+  it('TC-MPRV-13 the trial balance of each plant agrees with its account statements and balances (what the e2e journey checks)', async () => {
+    await journey();
+    for (const plant of PLANTS) {
+      asRole('AC', plant);
+      const fromStatements = await books();
+      const tb = await api.accounts.trialBalance(plant);
+      expect(tb.plant).toBe(plant);
+      expect(tb.entries, plant).toBeGreaterThan(0);
+      expect(paise(tb.debit), plant).toBe(fromStatements.dr);
+      expect(paise(tb.credit), plant).toBe(fromStatements.cr);
+      expect(tb.debit, plant).toBe(tb.credit);
+    }
+    // Any role, any active plant: the e2e journey reads both plants without switching.
+    asRole('GS', 'PLX');
+    expect((await api.accounts.trialBalance('PLM')).plant).toBe('PLM');
+  });
 });
