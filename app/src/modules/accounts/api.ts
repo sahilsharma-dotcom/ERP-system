@@ -8,6 +8,7 @@ import { expenseApprovalApi } from './expense.approval.api';
 import { costCentreApi } from './costCentre.api';
 import { registersApi } from './registers.api';
 import { recurringApi } from './recurring.api';
+import { smartDefaultsApi } from './smartDefaults.api';
 
 export const accountsApi = {
   /** The eight account heads in chart order. */
@@ -32,4 +33,5 @@ export const accountsApi = {
   ...costCentreApi,
   ...registersApi,
   ...recurringApi,
+  ...smartDefaultsApi,
 };
