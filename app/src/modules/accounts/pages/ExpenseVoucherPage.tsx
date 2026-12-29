@@ -22,6 +22,7 @@ import { computeExpense } from '../expense.logic';
 import { CopyFromDialog } from '../components/CopyFromDialog';
 import type { ExpenseTemplate } from '../voucher.actions.service';
 import { CostAllocationPanel, allocationFromVoucher, allocationInput, emptyAllocation } from '../components/CostAllocation';
+import { RecurringOrigin } from '../components/RecurringBits';
 import type { ExpenseInputType, ExpenseLineInput, Voucher } from '../types';
 import { PendingApprovalButton } from '../components/PendingApprovalList';
 
@@ -201,6 +202,7 @@ export function ExpenseVoucherPage() {
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Accounts" title="Direct expense" subtitle="Vendor bills that aren't stock purchases: hotel, freight, repairs and similar spends."
         breadcrumbs={[{ label: 'Vouchers', to: '/accounts/vouchers' }, { label: id ? 'Open voucher' : 'New direct expense' }]} actions={<PendingApprovalButton />} />
+      {id && <RecurringOrigin voucherId={id} />}
 
       <Card className="grid grid-cols-1 gap-4 p-4 md:grid-cols-4">
         <Field label="Doc No" htmlFor="de-docno"><Input id="de-docno" value="Auto (on posting)" readOnly disabled /></Field>

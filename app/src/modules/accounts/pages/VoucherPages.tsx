@@ -15,6 +15,7 @@ import { ReceiptDetails } from '../components/ReceiptDetails';
 import type { Voucher } from '../types';
 import { ExpenseDetail } from '../components/ExpenseDetail';
 import { VoucherActions } from '../components/VoucherActions';
+import { RecurringBar } from '../components/RecurringBits';
 
 const total = (v: Voucher) => v.lines.reduce((s, l) => s + l.debit, 0);
 
@@ -80,6 +81,7 @@ export function VoucherViewPage() {
       {x.origin && <OriginLine origin={x.origin} />}
       {x.receipt && <ReceiptDetails receipt={x.receipt} />}
       {x.type === 'DE' && <ExpenseDetail v={x} />}
+      <RecurringBar v={x} />
       <Card className="overflow-hidden">
         <table className="w-full border-collapse text-[13.5px]">
           <thead>
