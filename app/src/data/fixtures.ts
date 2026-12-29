@@ -16,7 +16,7 @@ export function loadFixture(name: FixtureName = 'demo'): void {
 }
 
 /** Master data a fresh start keeps. Everything else (stock, documents, logs, approvals) is cleared. */
-const MASTER_COLLECTIONS: CollectionName[] = ['items', 'grades', 'zones', 'machines', 'stages', 'parties', 'priceList'];
+const MASTER_COLLECTIONS: CollectionName[] = ['items', 'grades', 'zones', 'machines', 'stages', 'parties', 'priceList', 'accounts', 'costCentres'];
 /** kv keys a fresh start keeps (greeting, dashboard targets). */
 const KEEP_KV = /^(hello:|dashboard:targets:)/;
 

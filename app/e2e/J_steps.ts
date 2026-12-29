@@ -10,7 +10,7 @@ const DESKTOP = { width: 1280, height: 800 };
 const PLANT_NAME: Record<PlantCode, string> = { PLX: 'Pashupati Polytex', PLM: 'Pashupati Laminators' };
 const ROLE_NAME: Record<RoleCode, string> = {
   PH: 'Plant Head', GS: 'Gate Security', WB: 'Weighbridge Operator', PO: 'Purchase Officer',
-  SS: 'Shift Supervisor', QC: 'QC Inspector', SK: 'Store Keeper', SD: 'Sales / Dispatch',
+  SS: 'Shift Supervisor', QC: 'QC Inspector', SK: 'Store Keeper', SD: 'Sales / Dispatch', AC: 'Accountant',
 };
 
 /** Fresh demo at the standard clock, logged in as PH at Polytex. */

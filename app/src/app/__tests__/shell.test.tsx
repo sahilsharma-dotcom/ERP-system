@@ -30,12 +30,12 @@ describe('S-00 walking skeleton', () => {
     expect(await screen.findByTestId('page-login')).toBeInTheDocument();
   });
 
-  it('TC-S00-04 the role switcher lists exactly the 8 roles', async () => {
+  it('TC-S00-04 the role switcher lists exactly the 9 roles', async () => {
     const { user } = renderWithApp('/dashboard');
     await user.click(await screen.findByTestId('role-switcher'));
     const items = await screen.findAllByRole('menuitemradio');
     expect(items.map((i) => i.textContent?.replace(/\s+/g, ' ').trim().split(' · ')[0])).toEqual([
-      'Plant Head', 'Gate Security', 'Weighbridge Operator', 'Purchase Officer', 'Shift Supervisor', 'QC Inspector', 'Store Keeper', 'Sales / Dispatch',
+      'Plant Head', 'Gate Security', 'Weighbridge Operator', 'Purchase Officer', 'Shift Supervisor', 'QC Inspector', 'Store Keeper', 'Sales / Dispatch', 'Accountant',
     ]);
   });
 

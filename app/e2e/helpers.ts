@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 export type PlantCode = 'PLX' | 'PLM';
-export type RoleCode = 'PH' | 'GS' | 'WB' | 'PO' | 'SS' | 'QC' | 'SK' | 'SD';
+export type RoleCode = 'PH' | 'GS' | 'WB' | 'PO' | 'SS' | 'QC' | 'SK' | 'SD' | 'AC';
 
 const PLANT_CARD: Record<PlantCode, RegExp> = {
   PLX: /Pashupati Polytex — Recycling/,
@@ -9,7 +9,7 @@ const PLANT_CARD: Record<PlantCode, RegExp> = {
 };
 const ROLE_NAME: Record<RoleCode, string> = {
   PH: 'Plant Head', GS: 'Gate Security', WB: 'Weighbridge Operator', PO: 'Purchase Officer',
-  SS: 'Shift Supervisor', QC: 'QC Inspector', SK: 'Store Keeper', SD: 'Sales / Dispatch',
+  SS: 'Shift Supervisor', QC: 'QC Inspector', SK: 'Store Keeper', SD: 'Sales / Dispatch', AC: 'Accountant',
 };
 
 /** Clear localStorage and reload, so the app re-seeds the demo fixture and shows the login screen. */
