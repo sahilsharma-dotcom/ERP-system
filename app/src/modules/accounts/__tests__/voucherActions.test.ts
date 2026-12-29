@@ -187,6 +187,18 @@ describe('MP-05 Voucher actions', () => {
       expect(copy.id).not.toBe(src.id);
       expect(copy.expense!.totals).toEqual(src.expense!.totals);
     });
+
+    it('TC-MP05-14b copying also carries the cost allocation (ticket 04) and the employee fields (ticket 03)', async () => {
+      const { posted } = await setup();
+      const [a, b] = (await api.accounts.costCentres()).slice(0, 2);
+      const costAllocation = { mode: 'PCT' as const, lines: [{ costCentreId: a.id, value: 60 }, { costCentreId: b.id, value: 40 }] };
+      const src = await posted({ costAllocation, expsOfEmp: 'R. Negi' });
+      const t = await api.accounts.copyFrom(src.id);
+      expect(t.costAllocation).toEqual(costAllocation);
+      expect(t.expsOfEmp).toBe('R. Negi');
+      const copy = await api.accounts.saveExpense({ ...t, date: '2026-12-23', billNo: 'HV/202', billDate: '2026-12-22' });
+      expect(copy.costAllocation).toEqual(src.costAllocation);
+    });
   });
 
   describe('delete', () => {
