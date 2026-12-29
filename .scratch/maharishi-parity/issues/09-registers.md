@@ -4,12 +4,12 @@
 
 **Blocked by:** 02 (Direct Expense voucher), 06 (Automatic postings from purchases)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: stories 45–48. Test ids: TC-MP09-xx.
 
-- [ ] The Day Book lists every voucher and automatic posting for a date with type, number, party and amount
-- [ ] The GST input register includes Purchase bills, Self-invoices and Direct Expenses; Input = N lines show as not eligible
-- [ ] RCM register totals match the RCM payable account balance for the month
-- [ ] CSV export of statement, Day Book and both registers has the same rows and totals as the screen
-- [ ] Cancelled vouchers are excluded from the registers (or shown struck through with zero effect), consistently
+- [x] The Day Book lists every voucher and automatic posting for a date with type, number, party and amount
+- [x] The GST input register includes Purchase bills, Self-invoices and Direct Expenses; Input = N lines show as not eligible
+- [x] RCM register totals match the RCM payable account balance for the month
+- [x] CSV export of statement, Day Book and both registers has the same rows and totals as the screen
+- [x] Cancelled vouchers are excluded from the registers (or shown struck through with zero effect), consistently
