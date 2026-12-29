@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
+import { ChevronsDownUp, ChevronsUpDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useSession } from '@/api/session';
 import { BrandLogo } from '@/components/BrandLogo';
 import { theme } from '@/theme/theme.config';
@@ -9,6 +9,9 @@ import { NavGroupSection } from './nav/NavGroupSection';
 import { useNavGroups } from './nav/useNavGroups';
 import { navSections } from '@/app/nav.registry';
 import { FindScreen, NoScreensMatch } from './nav/FindScreen';
+import { SidebarRail } from './nav/SidebarRail';
+import { updateUiPrefs, useUiPrefs } from './uiPrefs';
+import { cn } from '@/lib/utils';
 
 export { NavItem } from './nav/NavGroupSection';
 
@@ -47,13 +50,22 @@ export function SidebarNav() {
 export function Sidebar() {
   const session = useSession();
   const plant = session ? theme.plants[session.plant] : null;
+  const role = session?.role;
+  const { rail } = useUiPrefs(role);
+  const toggleRail = () => updateUiPrefs(role, (p) => ({ rail: !p.rail }));
+  const RailIcon = rail ? PanelLeftOpen : PanelLeftClose;
   return (
-    <aside data-testid="sidebar" className="app-chrome sticky top-0 hidden h-dvh w-[264px] shrink-0 flex-col border-r border-line bg-surface/90 backdrop-blur md:flex">
-      <div className="flex h-16 items-center px-5">
-        <BrandLogo size={34} withWordmark sub={plant?.shortName} />
+    <aside data-testid="sidebar" data-rail={rail}
+      className={cn('app-chrome sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface/90 backdrop-blur md:flex motion-safe:transition-[width]', rail ? 'w-[72px]' : 'w-[264px]')}>
+      <div className={cn('flex h-16 items-center', rail ? 'justify-center px-2' : 'px-5')}>
+        {!rail && <BrandLogo size={34} withWordmark sub={plant?.shortName} />}
+        <button type="button" onClick={toggleRail} aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'} title={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+          className={cn('grid size-8 place-items-center rounded-lg text-muted transition-colors hover:bg-canvas hover:text-ink-2', !rail && 'ml-auto')}>
+          <RailIcon aria-hidden className="size-[18px]" />
+        </button>
       </div>
-      <SidebarNav />
-      {session && plant && (
+      {rail ? <SidebarRail /> : <SidebarNav />}
+      {!rail && session && plant && (
         <div className="m-3 rounded-2xl border border-line bg-gradient-to-br from-brand-tint to-surface p-3.5">
           <div className="eyebrow mb-1">Signed in as</div>
           <div className="text-[13.5px] font-semibold text-ink">{roleName(session.role)}</div>

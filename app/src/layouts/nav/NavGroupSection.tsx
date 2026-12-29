@@ -68,6 +68,10 @@ const GROUP_TONES: Record<string, string> = {
 };
 const DEFAULT_TONE = 'bg-canvas text-ink-2 ring-line';
 
+/** A group's icon-tile classes: its tint, or the brand gradient when it holds the current screen. Shared by headers and rail icons. */
+export const groupTone = (group: Pick<NavGroupView, 'id' | 'active'>): string =>
+  group.active ? 'brand-gradient text-white ring-transparent shadow-sm' : (GROUP_TONES[group.id] ?? DEFAULT_TONE);
+
 /** One sidebar group: a header button that opens and closes its links. Overview renders links only. */
 export function NavGroupSection({ group, onToggle, onNavigate }: { group: NavGroupView; onToggle: () => void; onNavigate?: () => void }) {
   const listId = useId();
@@ -85,7 +89,7 @@ export function NavGroupSection({ group, onToggle, onNavigate }: { group: NavGro
         )}>
         <span aria-hidden className={cn(
           'grid size-7 shrink-0 place-items-center rounded-lg ring-1 ring-inset transition-transform motion-safe:group-hover/head:scale-105',
-          group.active ? 'brand-gradient text-white ring-transparent shadow-sm' : (GROUP_TONES[group.id] ?? DEFAULT_TONE),
+          groupTone(group),
         )}>
           <Icon className="size-4" />
         </span>
