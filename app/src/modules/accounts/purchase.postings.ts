@@ -56,10 +56,14 @@ export function postPurchaseBill(billId: string): Posting[] {
 export const paymentAccountId = (plant: PlantCode, mode: PaymentMode | string): string =>
   stdAccountId(plant, mode === 'CASH' ? 'CASH' : 'BANK');
 
-/** The Payment voucher already raised for `bill.payments[index]`, if any. */
+/**
+ * The Payment voucher already raised for `bill.payments[index]`, if any: one raised from the bill payment
+ * itself (`origin`), or a Payment voucher entered against the party that adjusted it (ticket 08).
+ */
 export function paymentVoucherFor(billId: string, index: number): Voucher | undefined {
   return Object.values(getDb().vouchers ?? {}).find(
-    (v) => v.type === 'PV' && v.origin?.id === billId && v.origin.paymentIndex === index,
+    (v) => v.type === 'PV' && ((v.origin?.id === billId && v.origin.paymentIndex === index)
+      || !!v.payment?.adjustments.some((a) => a.type !== 'DE' && a.id === billId && a.paymentIndex === index)),
   );
 }
 

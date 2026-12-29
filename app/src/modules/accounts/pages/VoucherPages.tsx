@@ -12,6 +12,7 @@ import { formatDate, formatNumber } from '@/lib/format';
 import { amt, VOUCHER_TYPE_LABELS } from '../components/bits';
 import { SOURCE_LINKS } from '../service';
 import type { Voucher } from '../types';
+import { PaymentAdjustments } from '../components/PaymentAdjustments';
 import { ExpenseDetail } from '../components/ExpenseDetail';
 import { VoucherActions } from '../components/VoucherActions';
 import { RecurringBar } from '../components/RecurringBits';
@@ -23,7 +24,11 @@ export function VouchersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Accounts" title="Vouchers" subtitle="Every voucher at this plant, newest first"
-        actions={<><Button variant="secondary" asChild><Link to="/accounts/expense/new"><Plus /> Direct expense</Link></Button><Button asChild><Link to="/accounts/journal/new"><Plus /> Journal voucher</Link></Button></>} />
+        actions={<>
+          <Button asChild variant="secondary"><Link to="/accounts/payments/new"><Plus /> Payment voucher</Link></Button>
+          <Button asChild variant="secondary"><Link to="/accounts/expense/new"><Plus /> Direct expense</Link></Button>
+          <Button asChild><Link to="/accounts/journal/new"><Plus /> Journal voucher</Link></Button>
+        </>} />
       {list.error && <ErrorState message={list.error.message} onRetry={list.reload} />}
       {!list.data ? (
         <Skeleton className="h-48 rounded-2xl" />
@@ -78,6 +83,7 @@ export function VoucherViewPage() {
         breadcrumbs={[{ label: 'Vouchers', to: '/accounts/vouchers' }, { label: x.no ?? 'Draft' }]} />
       {x.narration && <Card className="p-4 text-[14px] text-ink-2">{x.narration}</Card>}
       {x.origin && <OriginLine origin={x.origin} />}
+      {x.payment && <PaymentAdjustments payment={x.payment} partyName={names.get(`party:${x.payment.partyId}`)} />}
       {x.type === 'DE' && <ExpenseDetail v={x} />}
       <RecurringBar v={x} />
       <Card className="overflow-hidden">
