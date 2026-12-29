@@ -2,6 +2,7 @@
 import { apiCall } from '@/api/client';
 import * as s from './service';
 import type { WeighDocType } from './types';
+import * as sum from './summary';
 
 export const weighbridgeApi = {
   /** Start a weighment (first weight). */
@@ -22,4 +23,8 @@ export const weighbridgeApi = {
   unlinkedSlips: () => apiCall(() => s.unlinkedSlips()),
   /** Documents (with no slip yet) and gate passes a slip can be linked to. */
   linkTargets: (slipId?: string) => apiCall(() => s.linkTargets(slipId)),
+  /** Trucks and net kg by purpose, per day, for a date range (ticket 15). */
+  summary: (r: sum.SummaryRange) => apiCall(() => sum.summary(r)),
+  /** Completed slips behind a summary cell (ticket 15). */
+  summarySlips: (f: sum.SummarySlipsFilter) => apiCall(() => sum.summarySlips(f)),
 };
