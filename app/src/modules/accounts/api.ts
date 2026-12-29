@@ -2,6 +2,7 @@
 import { apiCall } from '@/api/client';
 import type { PlantCode } from '@/types';
 import * as s from './service';
+import { sourceLink } from './sourceLinks';
 import { paymentApi } from './payment.api';
 import { receiptApi } from './receipt.api';
 import { expenseApi } from './expense.api';
@@ -32,6 +33,8 @@ export const accountsApi = {
   /** Sync id helpers. */
   std: (plant: PlantCode, code: s.StandardAccount): string => s.stdAccountId(plant, code),
   partyAccountId: (partyId: string): string => s.partyAccountId(partyId),
+  /** Sync: the screen a posting source opens (JV/DE/... vouchers, PB/SIV bills, INV/SINV invoices), or undefined. */
+  sourceLink: (type: string, id: string): string | undefined => sourceLink(type, id),
   ...paymentApi,
   ...receiptApi,
   ...expenseApi,

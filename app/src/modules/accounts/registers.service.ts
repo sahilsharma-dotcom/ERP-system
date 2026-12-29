@@ -7,7 +7,8 @@ import { ValidationError } from '@/lib/errors';
 import { getDb } from '@/store/db';
 import { activePlant, requireRole } from '@/store/session';
 import type { PurchaseBill } from '@/types';
-import { ACCOUNTS_ROLES, SOURCE_LINKS } from './service';
+import { ACCOUNTS_ROLES } from './service';
+import { sourceLink } from './sourceLinks';
 import type { Posting, Voucher } from './types';
 import { paise } from '@/lib/money';
 
@@ -99,7 +100,7 @@ export function dayBook(date: string): DayBook {
     if (!v && cancelled && netsToZero(ps)) amount = rupees(Math.round(paise(amount) / 2));
     return {
       key, date, type, sourceId: id, no: no ?? v?.no, party: partyName(partyId) ?? v?.expense?.billFrom.name,
-      narration: v?.narration ?? ps[0].narration, amount, auto: !v || !!v.origin, cancelled, href: SOURCE_LINKS[type]?.(id),
+      narration: v?.narration ?? ps[0].narration, amount, auto: !v || !!v.origin, cancelled, href: sourceLink(type, id),
     };
   });
   return { date, rows, total: sumOf(rows.filter((r) => !r.cancelled), (r) => r.amount) };
@@ -170,7 +171,7 @@ function billRow(b: PurchaseBill): GstRow {
     key: srcKey(type, b.id), date: b.date, sourceType: type, sourceId: b.id, no: b.billNo, party: party?.name ?? b.supplierId,
     gstin: party?.gstin || undefined, billNo: b.supplierInvoiceNo ?? b.billNo, billDate: b.supplierInvoiceDate ?? b.date,
     taxable: b.taxable, cgst: b.cgst, sgst: b.sgst, igst: b.igst, tax: sumOf([b.cgst, b.sgst, b.igst], (x) => x),
-    rcm: b.rcm, eligible: true, href: SOURCE_LINKS[type]?.(b.id),
+    rcm: b.rcm, eligible: true, href: sourceLink(type, b.id),
   };
 }
 
@@ -185,7 +186,7 @@ function expenseRows(v: Voucher, only?: (l: { rcm: boolean; input: boolean }) =>
   return [...groups.entries()].map(([k, ls]) => ({
     key: `${srcKey('DE', v.id)}:${k}`, date: v.date, sourceType: 'DE', sourceId: v.id, no: v.no, party: x.billFrom.name, gstin: x.billFrom.gstin,
     billNo: x.billNo, billDate: x.billDate, taxable: sumOf(ls, (l) => l.taxable), cgst: sumOf(ls, (l) => l.cgst), sgst: sumOf(ls, (l) => l.sgst),
-    igst: sumOf(ls, (l) => l.igst), tax: sumOf(ls, (l) => l.tax), rcm: ls[0].rcm, eligible: ls[0].input, href: SOURCE_LINKS.DE?.(v.id),
+    igst: sumOf(ls, (l) => l.igst), tax: sumOf(ls, (l) => l.tax), rcm: ls[0].rcm, eligible: ls[0].input, href: sourceLink('DE', v.id),
   }));
 }
 

@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/misc';
 import { formatDate, formatNumber } from '@/lib/format';
 import { amt, VOUCHER_TYPE_LABELS } from '../components/bits';
-import { SOURCE_LINKS } from '../service';
 import { ReceiptDetails } from '../components/ReceiptDetails';
 import type { Voucher } from '../types';
 import { PaymentAdjustments } from '../components/PaymentAdjustments';
@@ -125,7 +124,7 @@ export function VoucherViewPage() {
 
 /** "Against PLX/PB/26-27/0001": the document a voucher was raised from (ticket 06). */
 function OriginLine({ origin }: { origin: NonNullable<Voucher['origin']> }) {
-  const href = SOURCE_LINKS[origin.type]?.(origin.id);
+  const href = api.accounts.sourceLink(origin.type, origin.id);
   const label = origin.no ?? origin.id;
   return (
     <p className="text-[13.5px] text-ink-2" data-testid="voucher-origin">

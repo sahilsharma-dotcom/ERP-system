@@ -6,14 +6,8 @@ import { istDate } from '@/lib/time';
 import type { Db, DbDraft } from '@/store/db';
 import type { PlantCode } from '@/types';
 import type { WeighDocRef, WeighDocType, WeighSlip } from './types';
+import { docTypeLabel } from './logic';
 
-export const DOC_TYPES: { value: WeighDocType; label: string }[] = [
-  { value: 'SCRAP_RECEIPT', label: 'Scrap receipt' },
-  { value: 'DISPATCH', label: 'Dispatch' },
-  { value: 'GRN', label: 'GRN' },
-  { value: 'SCRAP_SALE', label: 'Scrap sale' },
-];
-export const docTypeLabel = (t: WeighDocType): string => DOC_TYPES.find((x) => x.value === t)?.label ?? t;
 
 /** A document or gate pass a slip can be linked to. */
 export interface LinkTarget {

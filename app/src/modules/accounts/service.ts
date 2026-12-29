@@ -14,6 +14,7 @@ import { activePlant, requireRole } from '@/store/session';
 import type { Party, PlantCode, RoleCode } from '@/types';
 import type { Account, AccountHead, AccountView, Posting, SourceRef, Voucher, VoucherLine } from './types';
 import { paise } from '@/lib/money';
+import { sourceLink } from './sourceLinks';
 import { clean } from '@/lib/utils';
 
 export const ACCOUNT_HEADS: { id: AccountHead; label: string }[] = [
@@ -302,16 +303,6 @@ export function listVouchers(f: VoucherFilter = {}): Voucher[] {
 
 // ───────────────────────────── Statement ─────────────────────────────
 
-/** Where a statement line links to, per source type. Later tickets append (PB, SIV, INV, SINV...). */
-export const SOURCE_LINKS: Record<string, (id: string) => string> = {
-  JV: (id) => `/accounts/vouchers/${id}`,
-  DE: (id) => `/accounts/vouchers/${id}`,
-  PV: (id) => `/accounts/vouchers/${id}`,
-  RV: (id) => `/accounts/vouchers/${id}`,
-  DBN: (id) => `/accounts/vouchers/${id}`,
-  CRN: (id) => `/accounts/vouchers/${id}`,
-};
-
 export interface StatementRow {
   postingId: string;
   date: string;
@@ -367,7 +358,7 @@ export function accountStatement(q: StatementQuery): Statement {
     cr += paise(p.credit);
     rows.push({
       postingId: p.id, date: p.date, sourceType: p.source.type, sourceId: p.source.id, voucherNo: p.source.no,
-      href: SOURCE_LINKS[p.source.type]?.(p.source.id), narration: p.narration, debit: p.debit, credit: p.credit, balance: rupees(bal),
+      href: sourceLink(p.source.type, p.source.id), narration: p.narration, debit: p.debit, credit: p.credit, balance: rupees(bal),
     });
   }
   return { account, from: q.from, to: q.to, opening: rupees(opening), rows, totalDebit: rupees(dr), totalCredit: rupees(cr), closing: rupees(bal) };

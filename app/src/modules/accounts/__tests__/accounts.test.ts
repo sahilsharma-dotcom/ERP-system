@@ -163,3 +163,14 @@ describe('Accounts foundation (api.accounts)', () => {
     expect((await api.accounts.list()).filter((a) => a.kind === 'LEDGER')).toHaveLength(0);
   });
 });
+
+describe('MP-RV Source links', () => {
+  it('TC-MPRV-16 api.accounts.sourceLink gives the screen of every posting source type, and nothing for an unknown one', () => {
+    for (const t of ['JV', 'DE', 'PV', 'RV', 'DBN', 'CRN']) expect(api.accounts.sourceLink(t, 'v1')).toBe('/accounts/vouchers/v1');
+    expect(api.accounts.sourceLink('PB', 'b1')).toBe('/procurement/bills/b1');
+    expect(api.accounts.sourceLink('SIV', 'b1')).toBe('/procurement/bills/b1');
+    expect(api.accounts.sourceLink('INV', 'i1')).toBe('/sales/invoices/i1');
+    expect(api.accounts.sourceLink('SINV', 'i1')).toBe('/sales/invoices/i1');
+    expect(api.accounts.sourceLink('XYZ', 'x')).toBeUndefined();
+  });
+});

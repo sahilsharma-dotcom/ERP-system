@@ -1,10 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { formatNumber } from '@/lib/format';
-import { SOURCE_LINKS } from '../service';
+import { api } from '@/api';
 import type { PaymentDetail } from '../types';
-
-const LINKS: Record<string, (id: string) => string> = { ...SOURCE_LINKS, PB: (id) => `/procurement/bills/${id}`, SIV: (id) => `/procurement/bills/${id}` };
 
 /** Payment voucher detail (ticket 08): party, mode / reference, what it was adjusted against, and the amount on account. */
 export function PaymentAdjustments({ payment, partyName }: { payment: PaymentDetail; partyName?: string }) {
@@ -23,7 +21,7 @@ export function PaymentAdjustments({ payment, partyName }: { payment: PaymentDet
         </thead>
         <tbody>
           {payment.adjustments.map((a) => {
-            const href = LINKS[a.type]?.(a.id);
+            const href = api.accounts.sourceLink(a.type, a.id);
             return (
               <tr key={`${a.type}:${a.id}`} className="border-b border-line/70">
                 <td className="px-4 py-2.5">{href ? <Link to={href} className="num font-medium text-brand hover:underline">{a.no ?? a.id}</Link> : <span className="num">{a.no ?? a.id}</span>}</td>

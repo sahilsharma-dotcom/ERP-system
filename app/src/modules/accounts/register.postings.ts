@@ -1,14 +1,16 @@
 // Accounts lane: automatic postings from documents other modules raise (ticket 06: purchases).
 // The owning modules only emit domain events; the Accounts module listens here.
 import { on } from '@/lib/events';
-import { SOURCE_LINKS } from './service';
+import { registerSourceLink } from './sourceLinks';
 import { postBillPayment, postPurchaseBill } from './purchase.postings';
 import { postSalesInvoice, reverseSalesInvoice } from './sales.postings';
 import { releaseReceipts } from './receipt.service';
 import { cancelPaymentVoucherOf } from './voucher.actions.service';
 
-SOURCE_LINKS.PB = (id) => `/procurement/bills/${id}`;
-SOURCE_LINKS.SIV = (id) => `/procurement/bills/${id}`;
+// Where each posting source opens (statements, registers, voucher screens).
+for (const t of ['JV', 'DE', 'PV', 'RV', 'DBN', 'CRN']) registerSourceLink(t, (id) => `/accounts/vouchers/${id}`);
+registerSourceLink('PB', (id) => `/procurement/bills/${id}`);
+registerSourceLink('SIV', (id) => `/procurement/bills/${id}`);
 
 on('bill.created', ({ billId }) => {
   postPurchaseBill(billId);
@@ -21,8 +23,8 @@ on('bill.paymentReversed', ({ billId, index }) => {
 });
 
 // Ticket 07: sales. Tax invoices and Scrap sale invoices post; a cancelled invoice reverses.
-SOURCE_LINKS.INV = (id) => `/sales/invoices/${id}`;
-SOURCE_LINKS.SINV = (id) => `/sales/invoices/${id}`;
+registerSourceLink('INV', (id) => `/sales/invoices/${id}`);
+registerSourceLink('SINV', (id) => `/sales/invoices/${id}`);
 
 on('invoice.created', ({ invoiceId }) => {
   postSalesInvoice(invoiceId);

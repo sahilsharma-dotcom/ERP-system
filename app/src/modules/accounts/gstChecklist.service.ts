@@ -6,7 +6,8 @@ import { ValidationError } from '@/lib/errors';
 import { istDate } from '@/lib/time';
 import { getDb } from '@/store/db';
 import { activePlant, requireRole } from '@/store/session';
-import { ACCOUNTS_ROLES, SOURCE_LINKS } from './service';
+import { ACCOUNTS_ROLES } from './service';
+import { sourceLink } from './sourceLinks';
 import { gstInputRegister, rcmRegister } from './registers.service';
 import type { Voucher, VoucherStatus } from './types';
 
@@ -52,7 +53,7 @@ function voucherItems(plant: string, month: string, status: VoucherStatus): GstC
     .map((v: Voucher) => ({
       id: v.id, date: v.date,
       label: [v.no ?? `${v.type} draft`, v.expense?.billFrom.name ?? v.narration].filter(Boolean).join(' · '),
-      href: SOURCE_LINKS[v.type]?.(v.id) ?? `/accounts/vouchers/${v.id}`,
+      href: sourceLink(v.type, v.id) ?? `/accounts/vouchers/${v.id}`,
     }))
     .sort(byDate);
 }

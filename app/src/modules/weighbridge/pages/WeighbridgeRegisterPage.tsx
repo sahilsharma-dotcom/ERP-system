@@ -17,7 +17,7 @@ import { today } from '@/lib/time';
 import { grossTare, PURPOSES, simulateReading, validateWeight } from '../logic';
 import type { SlipView } from '../service';
 import type { WeighDocType, WeighPurpose } from '../types';
-import { DOC_TYPES } from '../links';
+import { DOC_TYPES } from '../logic';
 import { TareAlertBadge } from '../components/TareAlert';
 
 const WEIGH_ROLES = ['WB', 'PH'];
