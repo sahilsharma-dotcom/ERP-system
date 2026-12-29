@@ -7,6 +7,7 @@ import type { AutomationLogEntry, OutboxMessage } from '@/types';
 import type { Account, CostCentre, Posting, Voucher } from '@/modules/accounts/types';
 import type { WeighSlip } from '@/modules/weighbridge/types';
 import type { RecurringVoucher } from '@/modules/accounts/recurring.types';
+import type { PaymentRun } from '@/modules/accounts/paymentRun.types';
 
 /** Every entity collection in the mock database, keyed by id. */
 export interface Collections {
@@ -43,6 +44,7 @@ export interface Collections {
   postings: Posting;
   weighSlips: WeighSlip;
   recurringVouchers: RecurringVoucher;
+  paymentRuns: PaymentRun;
 }
 
 export type CollectionName = keyof Collections;
@@ -55,6 +57,7 @@ export const COLLECTION_NAMES: CollectionName[] = [
   'accounts', 'costCentres', 'vouchers', 'postings',
   'weighSlips',
   'recurringVouchers',
+  'paymentRuns',
 ];
 
 export type Db = { [K in CollectionName]: Record<string, Collections[K]> } & {

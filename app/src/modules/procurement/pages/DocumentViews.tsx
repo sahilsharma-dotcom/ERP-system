@@ -1,3 +1,4 @@
+import { PaymentHoldBadge } from '../components/PaymentHoldBadge';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { api, useApi } from '@/api';
@@ -90,7 +91,7 @@ export function BillViewPage() {
   const ratio = grn && bill.grnAmount ? bill.taxable / bill.grnAmount : 1;
   return (
     <PrintDocument plant={bill.plant} title={self ? 'Self-Invoice / Purchase Voucher' : 'Purchase Bill'} docNo={bill.billNo} date={bill.date}
-      badges={<>{bill.rcm && <Badge tone="warn">RCM applicable</Badge>}<Badge tone={bill.paymentStatus === 'PAID' ? 'ok' : 'neutral'}>{bill.paymentStatus === 'PART_PAID' ? 'Part-paid' : bill.paymentStatus === 'PAID' ? 'Paid' : 'Payment pending'}</Badge></>}>
+      badges={<>{bill.rcm && <Badge tone="warn">RCM applicable</Badge>}<PaymentHoldBadge billId={bill.id} /><Badge tone={bill.paymentStatus === 'PAID' ? 'ok' : 'neutral'}>{bill.paymentStatus === 'PART_PAID' ? 'Part-paid' : bill.paymentStatus === 'PAID' ? 'Paid' : 'Payment pending'}</Badge></>}>
       <div className="mb-4 grid grid-cols-2 gap-4">
         <PartyBlock title={self ? 'Purchased from (unregistered)' : 'Supplier'} p={dealer} />
         <Meta rows={[
