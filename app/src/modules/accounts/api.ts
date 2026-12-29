@@ -7,6 +7,7 @@ import { voucherActionsApi } from './voucher.actions.api';
 import { expenseApprovalApi } from './expense.approval.api';
 import { costCentreApi } from './costCentre.api';
 import { registersApi } from './registers.api';
+import { recurringApi } from './recurring.api';
 
 export const accountsApi = {
   /** The eight account heads in chart order. */
@@ -30,4 +31,5 @@ export const accountsApi = {
   ...expenseApprovalApi,
   ...costCentreApi,
   ...registersApi,
+  ...recurringApi,
 };

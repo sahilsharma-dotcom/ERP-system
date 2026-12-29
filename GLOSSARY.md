@@ -219,6 +219,10 @@ _Avoid_: Expense entry, petty bill
 **Expense approval threshold**:
 A plant setting (default ₹25,000). A **Direct expense** whose net amount is above it goes to Pending approval and waits in the Plant Head's approvals inbox as an "Expense voucher" approval. Approving posts it, possibly at a modified rate. Rejecting returns it to Open with the reason. "Exps of Emp" names the employee whose expense it is, and "Aprov by Emp" names the employee who approved it.
 
+**Recurring voucher**:
+A **Direct expense** template (rent, electricity, security contract) with a frequency (monthly or quarterly) and a day of month. On each due date the automation sweep drafts it as an Open voucher, once per period, with the Bill No left for the Accountant. It can be paused or ended, and it survives Fresh start.
+_Avoid_: Standing order, scheduled voucher
+
 **Posting**:
 One debit or credit line in an **Account**, derived from a posted **Voucher** or other document and never edited. Every set of postings balances.
 _Avoid_: Ledger entry, line item

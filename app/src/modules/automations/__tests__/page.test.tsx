@@ -39,7 +39,7 @@ describe('Automations page (ticket 16)', () => {
     const { user } = renderWithApp('/automations');
     const row = await screen.findByTestId('rule-approval.reminder');
     await user.click(within(row).getByRole('switch'));
-    await vi.waitFor(async () => expect((await api.automations.rules())[0].enabled).toBe(false));
+    await vi.waitFor(async () => expect((await api.automations.rules()).find((r) => r.id === 'approval.reminder')!.enabled).toBe(false));
     const input = within(row).getByLabelText('Remind after');
     await user.clear(input);
     await user.type(input, '2');
