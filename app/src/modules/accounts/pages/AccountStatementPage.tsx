@@ -11,7 +11,8 @@ import { Badge, Skeleton } from '@/components/ui/misc';
 import { Button } from '@/components/ui/button';
 import { downloadCsv } from '@/components/DataTable';
 import { formatDate } from '@/lib/format';
-import { amt, balanceText, HEAD_LABELS, VOUCHER_TYPE_LABELS } from '../components/bits';
+import { amt, balanceText, HEAD_LABELS } from '../components/bits';
+import { docTypeLabel, statementCsv } from '../registers.csv';
 
 export function AccountStatementPage() {
   const { accountId = '' } = useParams<{ accountId?: string }>();
@@ -33,12 +34,10 @@ export function AccountStatementPage() {
 
   const exportCsv = () => {
     if (!s) return;
-    downloadCsv(`statement-${s.account.name}`, ['Date', 'Voucher type', 'Voucher no.', 'Narration', 'Debit', 'Credit', 'Balance'], [
-      ['', '', '', 'Opening balance', '', '', balanceText(s.opening)],
-      ...s.rows.map((r) => [r.date, VOUCHER_TYPE_LABELS[r.sourceType] ?? r.sourceType, r.voucherNo ?? r.sourceId, r.narration ?? '', amt(r.debit), amt(r.credit), balanceText(r.balance)]),
-      ['', '', '', 'Closing balance', amt(s.totalDebit), amt(s.totalCredit), balanceText(s.closing)],
-    ]);
+    const t = statementCsv(s);
+    downloadCsv(t.name, t.header, t.lines);
   };
+
 
   return (
     <div className="flex flex-col gap-6">
@@ -90,7 +89,7 @@ export function AccountStatementPage() {
                     <td className="num whitespace-nowrap px-4 py-3 text-ink-2">{formatDate(r.date)}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge tone="brand">{VOUCHER_TYPE_LABELS[r.sourceType] ?? r.sourceType}</Badge>
+                        <Badge tone="brand">{docTypeLabel(r.sourceType)}</Badge>
                         {r.href ? <Link to={r.href} className="num font-medium text-brand hover:underline">{r.voucherNo ?? r.sourceId}</Link> : <span className="num text-ink-2">{r.voucherNo ?? r.sourceId}</span>}
                       </div>
                     </td>
