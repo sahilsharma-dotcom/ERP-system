@@ -51,6 +51,25 @@ export interface NavEntry {
   mobile?: boolean;
   /** Optional badge count, re-evaluated whenever data changes. */
   badge?: () => number | Promise<number>;
+  /** Optional sub-section label: a quiet heading inside the open group, not another folding level. */
+  section?: string;
+}
+
+/** Sub-section order per group. Sections not listed follow in first-appearance order. */
+export const NAV_SECTIONS: Partial<Record<NavGroup, readonly string[]>> = {
+  accounts: ['Entry', 'Books', 'GST', 'Setup'],
+};
+
+/** A group's entries split by sub-section: unsectioned entries first (label undefined), then each section in order. */
+export function navSections(group: NavGroup, entries: NavEntry[]): { label?: string; items: NavEntry[] }[] {
+  const order = NAV_SECTIONS[group] ?? [];
+  const rank = (s: string | undefined) => {
+    if (s === undefined) return -1;
+    const i = order.indexOf(s);
+    return i < 0 ? order.length : i;
+  };
+  const labels = [...new Set(entries.map((e) => e.section))].sort((a, b) => rank(a) - rank(b));
+  return labels.map((label) => ({ label, items: entries.filter((e) => e.section === label) }));
 }
 
 const reg = createRegistry<NavEntry>('nav');

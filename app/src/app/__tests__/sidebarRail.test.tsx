@@ -112,12 +112,13 @@ describe('NA-03 sidebar icon rail', () => {
     const accounts = s.getByRole('button', { name: 'Accounts' });
     accounts.focus();
     await waitFor(() => expect(accounts).toHaveAttribute('aria-expanded', 'true'));
+    const first = within(document.getElementById(accounts.getAttribute('aria-controls')!)!).getAllByRole('link')[0];
     await user.tab();
-    expect(s.getByRole('link', { name: 'Chart of accounts' })).toHaveFocus();
+    expect(first).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(accounts).toHaveAttribute('aria-expanded', 'false');
     expect(accounts).toHaveFocus();
-    expect(s.queryByRole('link', { name: 'Chart of accounts' })).not.toBeInTheDocument();
+    expect(first).not.toBeInTheDocument();
     // Enter re-opens it from the keyboard.
     await user.keyboard('{Enter}');
     expect(accounts).toHaveAttribute('aria-expanded', 'true');

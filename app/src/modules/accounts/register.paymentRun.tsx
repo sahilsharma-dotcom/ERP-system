@@ -18,4 +18,4 @@ registerApprovalType({
 });
 
 registerRoute({ id: 'accounts.paymentRun', path: '/accounts/payment-run', element: PaymentRunPage, roles: ACCOUNTS_ROLES, title: 'Payment run' });
-registerNav({ id: 'accounts.paymentRun', path: '/accounts/payment-run', label: 'Payment run', group: 'accounts', icon: CalendarClock, order: 22 });
+registerNav({ id: 'accounts.paymentRun', path: '/accounts/payment-run', label: 'Payment run', group: 'accounts', section: 'Entry', icon: CalendarClock, order: 22 });

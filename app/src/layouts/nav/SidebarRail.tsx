@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent } from 'react';
 import type { NavGroup } from '@/app/nav.registry';
 import { cn } from '@/lib/utils';
-import { GroupBadge, NavGroupLinks } from './NavGroupSection';
+import { GroupBadge, NavGroupLinks, groupTone } from './NavGroupSection';
 import { useNavGroups, type NavGroupView } from './useNavGroups';
 
 const EDGE = 8;
@@ -80,12 +80,13 @@ function RailGroup({ group, open, onOpen, onClose }: { group: NavGroupView; open
         onFocus={() => { if (!quiet.current) onOpen(); }}
         onClick={onOpen}
         className={cn(
-          'relative grid size-11 place-items-center rounded-xl transition-colors',
-          group.active ? 'bg-brand-soft text-brand-strong' : 'text-muted hover:bg-canvas hover:text-ink-2',
-          open && !group.active && 'bg-canvas text-ink-2',
+          'relative grid size-11 place-items-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-line',
+          group.active ? 'bg-brand-soft/70' : open ? 'bg-canvas' : 'hover:bg-canvas',
         )}>
         {group.active && <span aria-hidden className="absolute -left-3 top-2 bottom-2 w-1 rounded-r-full brand-gradient" />}
-        <Icon aria-hidden className="size-5" />
+        <span aria-hidden className={cn('grid size-8 place-items-center rounded-lg ring-1 ring-inset', groupTone(group))}>
+          <Icon className="size-[18px]" />
+        </span>
         <GroupBadge group={group} className="absolute -right-1 -top-1 h-4 min-w-4 px-1 text-[10px]" />
       </button>
       {open && btn.current && <RailFlyout group={group} anchor={btn.current} id={flyoutId} onNavigate={onClose} />}
