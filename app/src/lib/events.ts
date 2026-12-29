@@ -22,6 +22,8 @@ export interface DomainEvents {
   'weighSlip.started': { slipId: string };
   'weighSlip.completed': { slipId: string };
   'weighSlip.linked': { slipId: string };
+  /** A payment was added to a Purchase bill; `index` is its position in `bill.payments`. */
+  'bill.paymentRecorded': { billId: string; index: number };
   [custom: string]: Record<string, unknown>;
 }
 

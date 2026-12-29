@@ -544,6 +544,7 @@ export function recordPayment(billId: string, p: { amount: number; mode: Payment
       const r = db.scrapReceipts[b.scrapReceiptId];
       if (r && r.status === 'BILLED') setStatus(r, 'PAID');
     }
+    emit('bill.paymentRecorded', { billId: b.id, index: b.payments.length - 1 });
     return b;
   });
 }
