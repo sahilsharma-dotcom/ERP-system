@@ -1,4 +1,4 @@
-import type { PlantCode, RoleCode } from '@/types';
+import type { PaymentMode, PlantCode, RoleCode } from '@/types';
 
 /** The eight groups the chart of accounts is arranged under. */
 export type AccountHead =
@@ -60,6 +60,8 @@ export interface Voucher {
   postedAt?: string;
   /** The document this voucher was raised from, e.g. the Purchase bill a recorded payment belongs to (ticket 06). */
   origin?: SourceRef & { paymentIndex?: number };
+  /** Set on Payment vouchers entered against a party (ticket 08): mode, reference and bill adjustments. */
+  payment?: PaymentDetail;
   /** Set on DE vouchers (ticket 02). */
   expense?: DirectExpense;
   /** Cost Allocation of the taxable value across cost centres (ticket 04). Absent = Unallocated. */
@@ -96,6 +98,50 @@ export interface CostCentre {
   name: string;
   active: boolean;
   createdAt: string;
+}
+
+// ───────────────────────────── Payment voucher (ticket 08) ─────────────────────────────
+
+/** What a Payment voucher can be adjusted against: a Purchase bill (PB / SIV) or a Direct Expense voucher (DE). */
+export type PayableType = 'PB' | 'SIV' | 'DE';
+
+/** One open bill or expense voucher of a party, with what is still owed on it. */
+export interface OpenItem {
+  type: PayableType;
+  id: string;
+  no: string;
+  date: string;
+  dueDate?: string;
+  /** Vendor's own bill no, when known. */
+  billRef?: string;
+  total: number;
+  /** Already paid / adjusted (posted payments only). */
+  adjusted: number;
+  outstanding: number;
+}
+
+/** An amount of a Payment voucher set against one open item. */
+export interface PaymentAdjustment {
+  type: PayableType;
+  id: string;
+  no?: string;
+  amount: number;
+  /** For bills: the index in `bill.payments` this adjustment recorded (set when the voucher posts). */
+  paymentIndex?: number;
+}
+
+/** The payment part of a Payment voucher entered against a party. */
+export interface PaymentDetail {
+  partyId: string;
+  mode: PaymentMode;
+  /** UTR / cheque no / UPI ref. */
+  reference?: string;
+  /** Cash or Bank account credited. */
+  accountId: string;
+  amount: number;
+  adjustments: PaymentAdjustment[];
+  /** amount − adjustments: stays on the party's account as an advance. */
+  onAccount: number;
 }
 
 // ───────────────────────────── Direct expense (ticket 02) ─────────────────────────────

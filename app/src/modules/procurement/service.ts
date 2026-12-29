@@ -530,7 +530,7 @@ export const billPaid = (b: PurchaseBill): number => round2(b.payments.reduce((a
 export const billBalance = (b: PurchaseBill): number => round2(b.total - billPaid(b));
 
 export function recordPayment(billId: string, p: { amount: number; mode: PaymentMode | string; reference?: string; date?: string }): PurchaseBill {
-  requireRole('PO', 'PH');
+  requireRole('PO', 'PH', 'AC'); // AC: Payment vouchers adjust bills through here (ticket 08)
   validatePayment(p);
   return transact((db) => {
     const b = db.bills[billId];
