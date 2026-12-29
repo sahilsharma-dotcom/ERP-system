@@ -1,6 +1,7 @@
 /** S-76: sell scrap from the Scrap Yard — scrap invoice + SCRAP gate pass, PH approval, stock out at gate OUT. */
 import { InvalidTransitionError, NotFoundError, ValidationError } from '@/lib/errors';
 import { docNumber } from '@/lib/docNumber';
+import { emit } from '@/lib/events';
 import { consumeFifo, getStock, InsufficientStockError } from '@/lib/stock';
 import { isValidMobile, isValidVehicleNo, normaliseVehicleNo } from '@/lib/validators';
 import { istDate, nowIso, today } from '@/lib/time';
@@ -132,6 +133,7 @@ export function createScrapSale(input: ScrapSaleInput): ScrapSaleResult {
     if (!sale.vehicleNo) delete sale.vehicleNo;
     db.scrapSales[id] = sale;
     if (input.tare !== undefined && input.gross !== undefined) db.kv[`sales:scrapWeigh:${id}`] = { tare: input.tare, gross: input.gross };
+    emit('scrapSale.invoiced', { invoiceId: invoice.id, scrapSaleId: id });
     return { sale, invoice, gatePass, approval };
   });
 }
@@ -148,14 +150,19 @@ export function onScrapPassApproved(gatePassId: string): void {
 }
 
 /** PH rejected: the scrap invoice is cancelled; no stock moves (TC-S76-07). */
-export function onScrapPassRejected(gatePassId: string): void {
+export function onScrapPassRejected(gatePassId: string, reason?: string): void {
   transact((db) => {
     const gp = db.gatePasses[gatePassId];
     const sale = gp?.refId ? db.scrapSales[gp.refId] : undefined;
     if (!sale) return;
     sale.status = 'REJECTED';
     const inv = db.invoices[sale.invoiceId];
-    if (inv) inv.status = 'CANCELLED';
+    if (inv && inv.status !== 'CANCELLED') {
+      inv.status = 'CANCELLED';
+      inv.cancelledAt = nowIso();
+      if (reason) inv.cancelReason = reason;
+      emit('invoice.cancelled', { invoiceId: inv.id, reason });
+    }
   });
 }
 

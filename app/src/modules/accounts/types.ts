@@ -1,4 +1,4 @@
-import type { PlantCode, RoleCode } from '@/types';
+import type { PaymentMode, PlantCode, RoleCode } from '@/types';
 
 /** The eight groups the chart of accounts is arranged under. */
 export type AccountHead =
@@ -60,6 +60,8 @@ export interface Voucher {
   postedAt?: string;
   /** The document this voucher was raised from, e.g. the Purchase bill a recorded payment belongs to (ticket 06). */
   origin?: SourceRef & { paymentIndex?: number };
+  /** Receipt voucher details: party, mode and the invoices it is adjusted against (ticket 07). */
+  receipt?: ReceiptInfo;
 }
 
 /** The document a posting set belongs to. `type` is a voucher type or another document type (PB, SIV, INV, SINV...). */
@@ -92,4 +94,22 @@ export interface CostCentre {
   name: string;
   active: boolean;
   createdAt: string;
+}
+
+/** One invoice a Receipt voucher is adjusted against (ticket 07). */
+export interface ReceiptAdjustment {
+  invoiceId: string;
+  invoiceNo: string;
+  amount: number;
+}
+
+/** What a Receipt voucher records beyond its lines: who paid, how, and what it settles. */
+export interface ReceiptInfo {
+  partyId: string;
+  mode: PaymentMode;
+  /** UTR / cheque no. Required unless cash. */
+  reference?: string;
+  adjustments: ReceiptAdjustment[];
+  /** The part of the receipt not adjusted against any invoice. */
+  onAccount: number;
 }

@@ -41,7 +41,7 @@ export function rejectGatePass(item: ApprovalItem, reason: string): void {
     const gp = db.gatePasses[item.refId];
     if (!gp) return;
     gp.status = 'REJECTED';
-    if (gp.type === 'SCRAP') onScrapPassRejected(gp.id);
+    if (gp.type === 'SCRAP') onScrapPassRejected(gp.id, reason);
     handlers.get(gp.type)?.onReject?.(gp, item, reason);
     emit('gatePass.rejected', { gatePassId: gp.id, reason });
   });

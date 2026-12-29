@@ -23,6 +23,10 @@ export interface DomainEvents {
   'weighSlip.completed': { slipId: string };
   /** A payment was added to a Purchase bill; `index` is its position in `bill.payments`. */
   'bill.paymentRecorded': { billId: string; index: number };
+  /** A Scrap sale raised its Scrap invoice (ticket 07). */
+  'scrapSale.invoiced': { invoiceId: string; scrapSaleId: string };
+  /** A Tax or Scrap invoice was cancelled (ticket 07). */
+  'invoice.cancelled': { invoiceId: string; reason?: string };
   [custom: string]: Record<string, unknown>;
 }
 

@@ -4,13 +4,13 @@
 
 **Blocked by:** 06 (Automatic postings from purchases)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: stories 35, 40–42. Test ids: TC-MP07-xx.
 
-- [ ] A Tax invoice posts Dr customer, Cr Sales + output GST
-- [ ] A cancelled Tax invoice writes reversing postings
-- [ ] A Scrap sale posts Dr scrap buyer, Cr Scrap sales + GST
-- [ ] A Receipt voucher (Cash/Bank, mode, reference) can be adjusted against one or more open invoices or left on account; it can't over-adjust an invoice
-- [ ] An invoice shows its received and outstanding amounts
-- [ ] Tested by driving the real sales interfaces and asserting statements
+- [x] A Tax invoice posts Dr customer, Cr Sales + output GST
+- [x] A cancelled Tax invoice writes reversing postings
+- [x] A Scrap sale posts Dr scrap buyer, Cr Scrap sales + GST
+- [x] A Receipt voucher (Cash/Bank, mode, reference) can be adjusted against one or more open invoices or left on account; it can't over-adjust an invoice
+- [x] An invoice shows its received and outstanding amounts
+- [x] Tested by driving the real sales interfaces and asserting statements

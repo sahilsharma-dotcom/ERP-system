@@ -1,5 +1,5 @@
 /** S-75: GST tax invoice from a dispatch (and the shared invoice register incl. scrap invoices, S-76). */
-import { NotFoundError, ValidationError } from '@/lib/errors';
+import { InvalidTransitionError, NotFoundError, ValidationError } from '@/lib/errors';
 import { docNumber } from '@/lib/docNumber';
 import { emit } from '@/lib/events';
 import { amountInWords, round2 } from '@/lib/gst';
@@ -190,4 +190,48 @@ export function invoiceView(id: string): InvoiceView {
     dnNo: d?.dnNo, soNo: invoice.soId ? db.salesOrders[invoice.soId]?.soNo : undefined, gatePassNo: gp?.passNo, gateStatus: gp?.status,
     vehicleNo: d?.vehicleNo ?? gp?.vehicleNo, transporter: d?.transporter, lrNo: d?.lrNo, scrapSaleId: invoice.scrapSaleId, issuedAt: istDate(new Date(invoice.createdAt)),
   };
+}
+
+// ───────────── Cancel (Maharishi parity ticket 07) ─────────────
+
+/** Who may cancel a Tax invoice: sales and the Accountant. */
+export const INVOICE_CANCEL_ROLES = [...SALES_ROLES, 'AC'] as const;
+
+/**
+ * Cancel a Tax invoice with a reason. The dispatch is freed for a new invoice and the SO's invoiced
+ * qty is given back. Emits `invoice.cancelled`, on which Accounts writes the reversing postings.
+ * Scrap invoices are cancelled by rejecting their gate pass instead.
+ */
+export function cancelInvoice(id: string, reason: string): Invoice {
+  requireRole(...INVOICE_CANCEL_ROLES);
+  const inv = getInvoice(id);
+  const why = reason?.trim();
+  if (!why) throw new ValidationError('Give a reason for cancelling', { field: 'reason' });
+  if (inv.status === 'CANCELLED') throw new InvalidTransitionError(`${inv.invoiceNo} is already cancelled`);
+  if (inv.kind !== 'TAX') throw new InvalidTransitionError('A scrap invoice is cancelled by rejecting its gate pass');
+  return transact((db) => {
+    const i = db.invoices[id];
+    i.status = 'CANCELLED';
+    i.cancelReason = why;
+    i.cancelledAt = nowIso();
+    const d = i.dispatchId ? db.dispatches[i.dispatchId] : undefined;
+    if (d && d.invoiceId === i.id) {
+      delete d.invoiceId;
+      const gp = db.gatePasses[d.gatePassId];
+      if (gp && gp.invoiceId === i.id) {
+        delete gp.invoiceId;
+        delete gp.ewayBillNo;
+      }
+      const so = db.salesOrders[d.soId];
+      if (so) {
+        for (const p of d.picks) {
+          const l = so.lines.find((x) => x.id === p.soLineId);
+          if (l) l.invoicedQty = Math.max(0, Math.round((l.invoicedQty - p.qty) * 1000) / 1000);
+        }
+        refreshSOStatus(so.id);
+      }
+    }
+    emit('invoice.cancelled', { invoiceId: i.id, reason: why });
+    return i;
+  });
 }
