@@ -5,6 +5,7 @@ import * as s from './service';
 import { receiptApi } from './receipt.api';
 import { expenseApi } from './expense.api';
 import { voucherActionsApi } from './voucher.actions.api';
+import { expenseApprovalApi } from './expense.approval.api';
 
 export const accountsApi = {
   /** The eight account heads in chart order. */
@@ -26,4 +27,5 @@ export const accountsApi = {
   ...receiptApi,
   ...expenseApi,
   ...voucherActionsApi,
+  ...expenseApprovalApi,
 };
