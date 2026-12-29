@@ -10,11 +10,13 @@ import type { RoleCode } from '@/types';
 export interface UiPrefs {
   /** Sidebar groups the user opened (the active route's group opens on top of these). */
   openGroups: NavGroup[];
+  /** The desktop sidebar is shrunk to the icon rail. */
+  rail: boolean;
 }
 
 export const UI_PREFS_KEY = 'pashupati-erp:ui-prefs:v1';
 
-const DEFAULT_PREFS: UiPrefs = { openGroups: [] };
+const DEFAULT_PREFS: UiPrefs = { openGroups: [], rail: false };
 
 interface UiPrefsState {
   byRole: Partial<Record<RoleCode, Partial<UiPrefs>>>;

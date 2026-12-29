@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 Expandable sidebar groups
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] TC-NA03-01 A collapse control switches the sidebar to rail mode and back; the main content gains the width
-- [ ] TC-NA03-02 Rail shows one labelled icon button per visible group, with the active group highlighted
-- [ ] TC-NA03-03 A group icon shows its badge total when above 0
-- [ ] TC-NA03-04 Hover or keyboard focus or activation opens a flyout with that group's links; clicking a link navigates
-- [ ] TC-NA03-05 Escape closes the flyout and returns focus to the icon
-- [ ] TC-NA03-06 Rail mode is remembered across remounts, per Role
+- [x] TC-NA03-01 A collapse control switches the sidebar to rail mode and back; the main content gains the width
+- [x] TC-NA03-02 Rail shows one labelled icon button per visible group, with the active group highlighted
+- [x] TC-NA03-03 A group icon shows its badge total when above 0
+- [x] TC-NA03-04 Hover or keyboard focus or activation opens a flyout with that group's links; clicking a link navigates
+- [x] TC-NA03-05 Escape closes the flyout and returns focus to the icon
+- [x] TC-NA03-06 Rail mode is remembered across remounts, per Role
