@@ -103,12 +103,24 @@ describe('MP-07 Receipt vouchers: adjusting', () => {
     expect((await party(buyerId)).closing).toBe(0);
   });
 
-  it('TC-MP07-14 an invoice with a receipt adjusted against it cannot be cancelled', async () => {
-    const a = await invoiced(1000);
-    await api.accounts.createReceipt({ partyId: 'C-01', date: '2026-12-23', mode: 'CASH', amount: 1000, adjustments: [{ invoiceId: a.id, amount: 1000 }] });
+  it('TC-MP07-14 cancelling an invoice with receipts reverses it and releases the receipts to on account (review fix)', async () => {
+    const a = await invoiced(1000); // 1,15,640
+    const b = await invoiced(500); // 57,820
+    const rv = await api.accounts.createReceipt({
+      partyId: 'C-01', date: '2026-12-23', mode: 'CASH', amount: 50000, adjustments: [{ invoiceId: a.id, amount: 30000 }, { invoiceId: b.id, amount: 10000 }],
+    });
     asRole('SD');
-    await expect(api.sales.cancelInvoice(a.id, 'Wrong rate')).rejects.toThrow(/PLX\/RV\/26-27\/0001/);
-    expect((await api.sales.invoice(a.id)).status).toBe('ACTIVE');
-    expect((await party('C-01')).closing).toBe(115640 - 1000);
+    await api.sales.cancelInvoice(a.id, 'Wrong rate');
+    expect((await api.sales.invoice(a.id)).status).toBe('CANCELLED');
+    asRole('AC');
+    const after = await api.accounts.voucher(rv.id);
+    expect(after.status).toBe('POSTED');
+    expect(after.receipt).toMatchObject({ onAccount: 40000, adjustments: [expect.objectContaining({ invoiceId: b.id, amount: 10000 })] });
+    expect(after.receipt!.released).toEqual([expect.objectContaining({ invoiceId: a.id, invoiceNo: a.invoiceNo, amount: 30000 })]);
+    expect(await api.accounts.invoiceBalance(a.id)).toMatchObject({ status: 'CANCELLED', received: 0, outstanding: 0, receipts: [] });
+    expect(await api.accounts.invoiceBalance(b.id)).toMatchObject({ received: 10000, outstanding: 47820 });
+    // The statement: invoice b less the whole receipt.
+    expect((await party('C-01')).closing).toBe(57820 - 50000);
+    expect((await statementOf(std('CASH'))).closing).toBe(50000);
   });
 });

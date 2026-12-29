@@ -143,10 +143,22 @@ export function createReceipt(input: ReceiptInput): Voucher {
   });
 }
 
-/** Refuse to cancel an invoice that receipts are still adjusted against (called on `invoice.cancelled`). */
-export function assertNoReceipts(invoiceId: string): void {
+/**
+ * A cancelled invoice releases the receipts adjusted against it (called on `invoice.cancelled`): each adjustment moves
+ * to the receipt's on-account amount and is kept under `released`. The receipt and its postings stay as they are
+ * (Dr Cash/Bank, Cr party), so the party's statement is unchanged by the release; the invoice's own reversal does the rest.
+ */
+export function releaseReceipts(invoiceId: string): void {
   const rs = receiptsFor(invoiceId);
   if (!rs.length) return;
-  const inv = getDb().invoices[invoiceId];
-  throw new ValidationError(`${inv?.invoiceNo ?? invoiceId} has receipts adjusted against it (${rs.map((r) => r.voucher.no).join(', ')}); cancel those first`);
+  const at = nowIso();
+  transact((db) => {
+    for (const id of new Set(rs.map((r) => r.voucher.id))) {
+      const rec = db.vouchers[id].receipt!;
+      const out = rec.adjustments.filter((a) => a.invoiceId === invoiceId);
+      rec.adjustments = rec.adjustments.filter((a) => a.invoiceId !== invoiceId);
+      rec.onAccount = (paise(rec.onAccount) + out.reduce((s, a) => s + paise(a.amount), 0)) / 100;
+      rec.released = [...(rec.released ?? []), ...out.map((a) => ({ ...a, at }))];
+    }
+  });
 }

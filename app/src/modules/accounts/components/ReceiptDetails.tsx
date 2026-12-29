@@ -25,6 +25,14 @@ export function ReceiptDetails({ receipt }: { receipt: ReceiptInfo }) {
               <td className="num px-4 py-2.5 text-right">{formatNumber(a.amount, 2)}</td>
             </tr>
           ))}
+          {(receipt.released ?? []).map((a) => (
+            <tr key={`released-${a.invoiceId}`} className="border-b border-line/70 text-muted">
+              <td className="px-4 py-2.5">
+                <Link to={`/sales/invoices/${a.invoiceId}`} className="num line-through hover:underline">{a.invoiceNo}</Link> · invoice cancelled, released to on account
+              </td>
+              <td className="num px-4 py-2.5 text-right line-through">{formatNumber(a.amount, 2)}</td>
+            </tr>
+          ))}
           <tr>
             <td className="px-4 py-2.5 text-ink-2">On account</td>
             <td className="num px-4 py-2.5 text-right">{formatNumber(receipt.onAccount, 2)}</td>

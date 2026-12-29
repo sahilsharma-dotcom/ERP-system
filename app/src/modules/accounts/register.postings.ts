@@ -4,7 +4,7 @@ import { on } from '@/lib/events';
 import { SOURCE_LINKS } from './service';
 import { postBillPayment, postPurchaseBill } from './purchase.postings';
 import { postSalesInvoice, reverseSalesInvoice } from './sales.postings';
-import { assertNoReceipts } from './receipt.service';
+import { releaseReceipts } from './receipt.service';
 import { cancelPaymentVoucherOf } from './voucher.actions.service';
 
 SOURCE_LINKS.PB = (id) => `/procurement/bills/${id}`;
@@ -33,7 +33,7 @@ on('scrapSale.invoiced', ({ invoiceId }) => {
 on('invoice.cancelled', ({ invoiceId, reason }) => {
   reverseSalesInvoice(invoiceId, { reason });
 });
-// An invoice with receipts adjusted against it cannot be cancelled (throwing rolls the cancel back).
+// Receipts adjusted against a cancelled invoice are released to on account (they stay posted).
 on('invoice.cancelled', ({ invoiceId }) => {
-  assertNoReceipts(invoiceId);
+  releaseReceipts(invoiceId);
 });

@@ -162,6 +162,8 @@ export interface ReceiptInfo {
   adjustments: ReceiptAdjustment[];
   /** The part of the receipt not adjusted against any invoice. */
   onAccount: number;
+  /** Adjustments released to on account because their invoice was cancelled (history only). */
+  released?: (ReceiptAdjustment & { at: string })[];
 }
 
 // ───────────────────────────── Direct expense (ticket 02) ─────────────────────────────
