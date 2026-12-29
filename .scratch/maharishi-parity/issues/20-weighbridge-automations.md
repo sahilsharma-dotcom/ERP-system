@@ -4,11 +4,11 @@
 
 **Blocked by:** 12 (Weigh slip links), 16 (Automations foundation)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: stories 80–81. Test ids: TC-MP20-xx.
 
-- [ ] Auto-link happens only when exactly one open Gate pass matches the vehicle number; otherwise the operator picks one
-- [ ] The tare alert needs at least 3 past visits; the threshold is a plant setting
-- [ ] Both are event rules that can be switched off and are logged
-- [ ] Number plates are compared ignoring spaces and case
+- [x] Auto-link happens only when exactly one open Gate pass matches the vehicle number; otherwise the operator picks one
+- [x] The tare alert needs at least 3 past visits; the threshold is a plant setting
+- [x] Both are event rules that can be switched off and are logged
+- [x] Number plates are compared ignoring spaces and case
