@@ -210,6 +210,10 @@ _Avoid_: Entry, transaction
 A **Voucher** with any number of debit and credit lines that must balance, used for provisions, transfers and corrections. Code JV.
 _Avoid_: Journal entry, adjustment
 
+**Direct expense**:
+A **Voucher** booking a vendor bill that isn't a stock purchase (hotel, freight, repairs): Bill From party, Debit A/c (the expense), Credit A/c (the party by default) and item lines with RCM Y/N and Input Y/N. Code DE. A party's Bill No can be booked once per financial year.
+_Avoid_: Expense entry, petty bill
+
 **Posting**:
 One debit or credit line in an **Account**, derived from a posted **Voucher** or other document and never edited. Every set of postings balances.
 _Avoid_: Ledger entry, line item

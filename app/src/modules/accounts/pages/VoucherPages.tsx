@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/misc';
 import { formatDate, formatNumber } from '@/lib/format';
 import { amt, VOUCHER_TYPE_LABELS } from '../components/bits';
 import type { Voucher } from '../types';
+import { ExpenseDetail } from '../components/ExpenseDetail';
 
 const total = (v: Voucher) => v.lines.reduce((s, l) => s + l.debit, 0);
 
@@ -19,7 +20,7 @@ export function VouchersPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Accounts" title="Vouchers" subtitle="Every voucher at this plant, newest first"
-        actions={<Button asChild><Link to="/accounts/journal/new"><Plus /> Journal voucher</Link></Button>} />
+        actions={<><Button variant="secondary" asChild><Link to="/accounts/expense/new"><Plus /> Direct expense</Link></Button><Button asChild><Link to="/accounts/journal/new"><Plus /> Journal voucher</Link></Button></>} />
       {list.error && <ErrorState message={list.error.message} onRetry={list.reload} />}
       {!list.data ? (
         <Skeleton className="h-48 rounded-2xl" />
@@ -73,6 +74,7 @@ export function VoucherViewPage() {
         subtitle={<span className="inline-flex items-center gap-2">{formatDate(x.date)} <StatusChip status={x.status} /></span>}
         breadcrumbs={[{ label: 'Vouchers', to: '/accounts/vouchers' }, { label: x.no ?? 'Draft' }]} />
       {x.narration && <Card className="p-4 text-[14px] text-ink-2">{x.narration}</Card>}
+      {x.type === 'DE' && <ExpenseDetail v={x} />}
       <Card className="overflow-hidden">
         <table className="w-full border-collapse text-[13.5px]">
           <thead>

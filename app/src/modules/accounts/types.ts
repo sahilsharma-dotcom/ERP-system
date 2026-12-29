@@ -58,6 +58,8 @@ export interface Voucher {
   createdBy: RoleCode;
   createdAt: string;
   postedAt?: string;
+  /** Set on DE vouchers (ticket 02). */
+  expense?: DirectExpense;
 }
 
 /** The document a posting set belongs to. `type` is a voucher type or another document type (PB, SIV, INV, SINV...). */
@@ -90,4 +92,82 @@ export interface CostCentre {
   name: string;
   active: boolean;
   createdAt: string;
+}
+
+// ───────────────────────────── Direct expense (ticket 02) ─────────────────────────────
+
+/** Voucher-level input type (story 13): can ITC be claimed on this bill? */
+export type ExpenseInputType = 'GST_INPUT' | 'NO_INPUT' | 'INELIGIBLE';
+
+/** CGST+SGST inside the plant's state, IGST otherwise (story 16). */
+export type ExpenseTaxType = 'CGST_SGST' | 'IGST';
+
+/** One item line of a Direct expense, as the vendor bill shows it (story 14). */
+export interface ExpenseLineInput {
+  item: string;
+  hsnSac?: string;
+  unit?: string;
+  nos?: number;
+  recQty?: number;
+  billQty: number;
+  rate: number;
+  /** Packing %, on the amount after discount. */
+  packPct?: number;
+  /** Discount %, on the amount. */
+  discPct?: number;
+  gstRate: number;
+  /** RCM Y/N: the plant pays the tax under reverse charge. */
+  rcm: boolean;
+  /** Input Y/N: the tax is claimable as input credit. N puts the tax into the expense cost. */
+  input: boolean;
+}
+
+/** A computed line: amounts per the bill and the tax split. */
+export interface ExpenseLine extends ExpenseLineInput {
+  amount: number;
+  discAmt: number;
+  packAmt: number;
+  taxable: number;
+  taxType: ExpenseTaxType;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  tax: number;
+}
+
+/** The Item Total tab (story 18). */
+export interface ExpenseTotals {
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  /** Tax the plant owes under reverse charge. */
+  rcmLiability: number;
+  /** Input credit claimed (input = Y lines, RCM or not). */
+  inputCredit: number;
+  /** What the voucher credits to the Credit A/c: taxable + non-RCM tax. */
+  net: number;
+}
+
+/** Snapshot of the Bill From / Ship From party at save time (story 9). */
+export interface ExpenseParty {
+  partyId: string;
+  name: string;
+  address?: string;
+  gstin?: string;
+  pan?: string;
+  stateCode: string;
+}
+
+/** The Direct expense part of a DE voucher. */
+export interface DirectExpense {
+  billNo: string;
+  billDate: string;
+  billFrom: ExpenseParty;
+  shipFrom?: ExpenseParty;
+  debitAccountId: string;
+  creditAccountId: string;
+  inputType: ExpenseInputType;
+  lines: ExpenseLine[];
+  totals: ExpenseTotals;
 }
