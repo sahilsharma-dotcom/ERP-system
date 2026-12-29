@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { FileText, Link2, Plus, Radio, Scale } from 'lucide-react';
 import { api, useApi, useSession } from '@/api';
 import { DataTable, type Column } from '@/components/DataTable';
@@ -26,7 +26,8 @@ const WEIGH_ROLES = ['WB', 'PH'];
 export function WeighbridgeRegisterPage() {
   const session = useSession();
   const canWeigh = !!session && WEIGH_ROLES.includes(session.role);
-  const [date, setDate] = useState(today());
+  const [search] = useSearchParams();
+  const [date, setDate] = useState(() => search.get('date') || today()); // ?date= deep link (morning summary, My Next Tasks)
   const [starting, setStarting] = useState(false);
   const [second, setSecond] = useState<SlipView | null>(null);
   const [linking, setLinking] = useState<SlipView | null>(null);

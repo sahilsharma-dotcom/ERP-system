@@ -19,6 +19,7 @@ import { demoApi } from '@/modules/demo/api';
 import { automationsApi } from '@/modules/automations/api';
 import { accountsApi } from '@/modules/accounts/api';
 import { weighbridgeApi } from '@/modules/weighbridge/api';
+import { tasksApi } from '@/modules/tasks/api';
 
 export const api = {
   system: systemApi,
@@ -43,6 +44,7 @@ export const api = {
   automations: automationsApi,
   accounts: accountsApi,
   weighbridge: weighbridgeApi,
+  tasks: tasksApi,
 };
 
 export type Api = typeof api;

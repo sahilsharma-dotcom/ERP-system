@@ -2,6 +2,9 @@ import { api } from '@/api';
 import { registerDemoApprovalType } from '@/modules/approvals/demoType';
 import { __unregisterApprovalType } from '@/modules/approvals/approval.registry';
 import { asRole } from '@/test/helpers';
+import { quietMorningSummary } from '@/modules/tasks/__tests__/quiet';
+
+beforeEach(() => quietMorningSummary());
 
 const T0 = new Date('2026-12-23T10:00:00+05:30');
 const at = (hours: number) => new Date(T0.getTime() + hours * 3600_000);

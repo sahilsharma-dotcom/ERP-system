@@ -3,6 +3,9 @@ import { api } from '@/api';
 import { renderWithApp } from '@/test/helpers';
 import { registerDemoApprovalType } from '@/modules/approvals/demoType';
 import { __unregisterApprovalType } from '@/modules/approvals/approval.registry';
+import { quietMorningSummary } from '@/modules/tasks/__tests__/quiet';
+
+beforeEach(() => quietMorningSummary());
 
 beforeEach(() => registerDemoApprovalType());
 afterEach(() => __unregisterApprovalType('DEMO'));
