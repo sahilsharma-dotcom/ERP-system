@@ -7,6 +7,7 @@ import { formatDate, formatNumber } from '@/lib/format';
 import { stateName } from '@/lib/gstin';
 import { notify } from '@/lib/notify';
 import type { Voucher } from '../types';
+import { ExpenseApprovalStatus } from './ExpenseApprovalStatus';
 
 const money = (x: number) => formatNumber(x, 2);
 const INPUT_LABEL = { GST_INPUT: 'GST Input', NO_INPUT: 'No Input', INELIGIBLE: 'Ineligible' } as const;
@@ -20,7 +21,8 @@ export function ExpenseDetail({ v }: { v: Voucher }) {
     setPending(true);
     try {
       const p = await api.accounts.postExpense(v.id);
-      notify.success('Direct expense posted', p.no);
+      if (p.status === 'PENDING_APPROVAL') notify.info('Sent for Plant Head approval', 'Above the plant\'s approval threshold');
+      else notify.success('Direct expense posted', p.no);
     } catch (e) {
       notify.error(e);
     } finally {
@@ -37,6 +39,9 @@ export function ExpenseDetail({ v }: { v: Voucher }) {
           <p className="text-[12px] text-muted">{[x.billFrom.gstin, stateName(x.billFrom.stateCode)].filter(Boolean).join(' · ')}</p></div>
         <div><p className="eyebrow">Input type</p><p>{INPUT_LABEL[x.inputType]}</p>
           {x.shipFrom && <p className="text-[12px] text-muted">Ship From: {x.shipFrom.name}</p>}</div>
+        <div><p className="eyebrow">Exps of Emp</p><p data-testid="exps-of-emp">{x.expsOfEmp || '—'}</p></div>
+        <div><p className="eyebrow">Aprov by Emp</p><p data-testid="aprov-by-emp">{x.aprovByEmp || '—'}</p></div>
+        <ExpenseApprovalStatus voucherId={v.id} status={v.status} />
         {v.status === 'OPEN' && (
           <div className="col-span-full flex flex-wrap gap-2">
             <Button variant="secondary" asChild><Link to={`/accounts/expense/${v.id}`}>Edit</Link></Button>

@@ -63,6 +63,8 @@ export interface PlantSettings {
   automations?: AutomationSettings;
   /** Ticket 14: weigh-slip net vs invoiced weight tolerance (±%) before a Dispatch's Gate pass goes on weight hold. Default 0.5. */
   dispatchWeightTolerancePct?: number;
+  /** Ticket 03: a Direct expense whose net amount is above this (₹) needs Plant Head approval. Missing = 25,000. */
+  expenseApprovalThreshold?: number;
 }
 
 // ───────────────────────────── Masters ─────────────────────────────

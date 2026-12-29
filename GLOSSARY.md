@@ -220,6 +220,9 @@ _Avoid_: Journal entry, adjustment
 A **Voucher** booking a vendor bill that isn't a stock purchase (hotel, freight, repairs): Bill From party, Debit A/c (the expense), Credit A/c (the party by default) and item lines with RCM Y/N and Input Y/N. Code DE. A party's Bill No can be booked once per financial year.
 _Avoid_: Expense entry, petty bill
 
+**Expense approval threshold**:
+A plant setting (default ₹25,000). A **Direct expense** whose net amount is above it goes to Pending approval and waits in the Plant Head's approvals inbox as an "Expense voucher" approval. Approving posts it, possibly at a modified rate. Rejecting returns it to Open with the reason. "Exps of Emp" names the employee whose expense it is, and "Aprov by Emp" names the employee who approved it.
+
 **Posting**:
 One debit or credit line in an **Account**, derived from a posted **Voucher** or other document and never edited. Every set of postings balances.
 _Avoid_: Ledger entry, line item
