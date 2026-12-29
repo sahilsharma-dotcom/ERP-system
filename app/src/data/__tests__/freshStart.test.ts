@@ -25,7 +25,8 @@ describe('Fresh start data mode', () => {
     for (const c of ['stockMovements', 'lots', 'gatePasses', 'scrapReceipts', 'purchaseOrders', 'grns', 'bills', 'shiftLogs',
       'productionOrders', 'quotes', 'salesOrders', 'dispatches', 'invoices', 'scrapSales', 'zoneTransfers', 'materialIssues',
       'approvals', 'purchaseRequests',
-      'vouchers', 'postings', 'automationLog', 'outbox'] as const) {
+      'vouchers', 'postings', 'automationLog', 'outbox',
+      'paymentRuns'] as const) {
       expect(Object.keys(db[c]), c).toHaveLength(0);
     }
   });

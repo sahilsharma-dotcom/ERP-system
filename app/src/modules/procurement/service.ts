@@ -20,6 +20,7 @@ import {
   AlreadyBilledError, AlreadyPendingError, OverpaymentError, ReceiptLockedError, TareNotLessThanGrossError, VehicleAlreadyInsideError,
 } from './errors';
 import { assertTransition, canRework, isLocked } from './logic.status';
+import { assertBillPayable } from './paymentHold';
 import {
   SCRAP_GRADES, acceptedKg, defaultDeduction, deviationPct, duesBucket, isRateAboveThreshold, isStuck, lineAmount, sortingVariance, toPct,
   totalAccepted, validatePayment, validateRate, validateWeight, weightedAverage, type DuesBucket,
@@ -535,6 +536,7 @@ export function recordPayment(billId: string, p: { amount: number; mode: Payment
   return transact((db) => {
     const b = db.bills[billId];
     if (!b || b.plant !== activePlant()) throw new NotFoundError(`Bill ${billId} not found`);
+    assertBillPayable(b.id); // ticket 17: payment hold
     const balance = billBalance(b);
     if (p.amount > balance + 0.001) throw new OverpaymentError(`Payment ₹${p.amount} is more than the balance ₹${balance}`, { balance });
     b.payments.push({ amount: p.amount, mode: p.mode as PaymentMode, reference: p.reference?.trim() || undefined, date: p.date ?? today(), at: nowIso() });

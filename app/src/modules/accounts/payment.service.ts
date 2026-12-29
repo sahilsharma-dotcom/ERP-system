@@ -20,6 +20,7 @@ import { activePlant, requireRole } from '@/store/session';
 import type { PaymentMode, PurchaseBill } from '@/types';
 import { billBalance, billPaid, recordPayment } from '@/modules/procurement/service';
 import { validatePayment } from '@/modules/procurement/logic';
+import { assertBillPayable } from '@/modules/procurement/paymentHold';
 import { billSourceType, paymentAccountId } from './purchase.postings';
 import { ACCOUNTS_ROLES, getAccount, partyAccountId, postEntries, validateEntries } from './service';
 import type { OpenItem, PayableType, PaymentAdjustment, PaymentDetail, Voucher } from './types';
@@ -106,6 +107,7 @@ function checkAdjustments(partyId: string, amount: number, adjustments: PaymentI
     const item = items.get(key);
     if (!item) throw adjError('An adjusted bill does not belong to this party');
     if (seen.has(key)) throw adjError(`${item.no} is adjusted twice`);
+    if (item.type !== 'DE') assertBillPayable(item.id); // ticket 17: payment hold
     seen.add(key);
     if (typeof a.amount !== 'number' || !Number.isFinite(a.amount) || a.amount <= 0) throw adjError(`Adjustment against ${item.no} must be more than ₹0`);
     if (paise(a.amount) / 100 !== a.amount) throw adjError(`Adjustment against ${item.no} can have at most 2 decimals`);

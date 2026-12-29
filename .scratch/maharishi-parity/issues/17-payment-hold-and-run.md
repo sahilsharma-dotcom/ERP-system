@@ -4,12 +4,12 @@
 
 **Blocked by:** 08 (Payment voucher against bills), 16 (Automations foundation)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: stories 66–69. Test ids: TC-MP17-xx.
 
-- [ ] The payment hold is raised by an event rule when a bill is created and logged in the automation log
-- [ ] Paying a held bill is refused through both the bill payment and the Payment voucher; approving releases it
-- [ ] A payment run drafts one Payment voucher per party, adjusted against the ticked bills
-- [ ] A run over its threshold raises a "Payment run" approval; approval posts all its vouchers atomically, rejection posts none
-- [ ] Held bills are shown in the run but can't be ticked
+- [x] The payment hold is raised by an event rule when a bill is created and logged in the automation log
+- [x] Paying a held bill is refused through both the bill payment and the Payment voucher; approving releases it
+- [x] A payment run drafts one Payment voucher per party, adjusted against the ticked bills
+- [x] A run over its threshold raises a "Payment run" approval; approval posts all its vouchers atomically, rejection posts none
+- [x] Held bills are shown in the run but can't be ticked

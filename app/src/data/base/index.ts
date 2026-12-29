@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS = (plant: PlantCode): PlantSettings => ({
   defaultBagsPerBale: 500,
   dispatchWeightTolerancePct: 0.5,
   expenseApprovalThreshold: 25000,
+  paymentRunThreshold: 500000,
 });
 
 /** S-01 AC6: plants, zones, item & grade catalogue, machines and stage config for both plants. */

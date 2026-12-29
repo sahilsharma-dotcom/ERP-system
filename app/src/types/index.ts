@@ -65,6 +65,8 @@ export interface PlantSettings {
   dispatchWeightTolerancePct?: number;
   /** Ticket 03: a Direct expense whose net amount is above this (₹) needs Plant Head approval. Missing = 25,000. */
   expenseApprovalThreshold?: number;
+  /** Ticket 17: a payment run whose total is above this (₹) needs Plant Head approval before its vouchers post. Missing = 5,00,000. */
+  paymentRunThreshold?: number;
 }
 
 // ───────────────────────────── Masters ─────────────────────────────

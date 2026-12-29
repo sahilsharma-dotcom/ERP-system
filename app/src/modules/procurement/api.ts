@@ -1,6 +1,7 @@
 // Owned by the procurement lane. Thin async wrappers (apiCall) over this module's service functions.
 import { apiCall } from '@/api/client';
 import * as s from './service';
+import { billHoldState } from './paymentHold';
 import type { Deduction, PaymentMode } from '@/types';
 
 export const procurementApi = {
@@ -37,6 +38,8 @@ export const procurementApi = {
   purchaseOrder: (id: string) => apiCall(() => s.getPurchaseOrder(id)),
   grn: (id: string) => apiCall(() => s.getGrn(id)),
   bill: (id: string) => apiCall(() => s.getBill(id)),
+  /** Ticket 17: payment-hold state of a bill (from its latest PAYMENT_HOLD approval). */
+  paymentHold: (billId: string) => apiCall(() => { s.getBill(billId); return billHoldState(billId); }),
 };
 
 /** S-10 gate IN, exposed as `api.gate.truckIn` / `api.gate.insideScrap`. */

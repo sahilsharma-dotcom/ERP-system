@@ -91,6 +91,14 @@ _Avoid_: Reverse charge bill, RCM invoice
 The payable for a **Scrap receipt** or **GRN**: either the supplier's own invoice or a **Self-invoice**.
 _Avoid_: Vendor bill, purchase invoice
 
+**Payment hold**:
+A stop on paying a **Purchase bill** whose billed amount differs from its **GRN** value by more than the plant tolerance (default 1%). Raised automatically when the bill is created; the bill can't be paid until the Plant Head approves the difference. A rejected difference keeps the bill unpayable. A payment hold is an approval.
+_Avoid_: Bill block, payment block
+
+**Payment run**:
+One go at paying every unpaid **Purchase bill** due by a picked date: the Accountant ticks bills and gets one **Payment voucher** per party drafted. A run above the plant threshold needs the Plant Head's approval, which posts all its vouchers together.
+_Avoid_: Payment batch, bulk payment
+
 ## Parties
 
 **Scrap dealer**:
