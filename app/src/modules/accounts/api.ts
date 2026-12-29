@@ -4,6 +4,7 @@ import type { PlantCode } from '@/types';
 import * as s from './service';
 import { paymentApi } from './payment.api';
 import { expenseApi } from './expense.api';
+import { voucherActionsApi } from './voucher.actions.api';
 
 export const accountsApi = {
   /** The eight account heads in chart order. */
@@ -24,4 +25,5 @@ export const accountsApi = {
   partyAccountId: (partyId: string): string => s.partyAccountId(partyId),
   ...paymentApi,
   ...expenseApi,
+  ...voucherActionsApi,
 };

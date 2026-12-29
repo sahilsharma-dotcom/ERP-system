@@ -19,6 +19,8 @@ import { notify } from '@/lib/notify';
 import { today } from '@/lib/time';
 import { HEAD_LABELS } from '../components/bits';
 import { computeExpense } from '../expense.logic';
+import { CopyFromDialog } from '../components/CopyFromDialog';
+import type { ExpenseTemplate } from '../voucher.actions.service';
 import type { ExpenseInputType, ExpenseLineInput, Voucher } from '../types';
 
 const INPUT_TYPES: { value: ExpenseInputType; label: string }[] = [
@@ -148,6 +150,12 @@ export function ExpenseVoucherPage() {
     const d = debitId ? await api.accounts.expenseLineDefaults(debitId) : undefined;
     setLines((ls) => [...ls, blank(d)]);
   };
+  // Copy From (ticket 05): lines, accounts and narration of an earlier voucher; Bill No and dates stay as entered.
+  const [copyOpen, setCopyOpen] = useState(false);
+  const applyCopy = (t: ExpenseTemplate) => {
+    setShipFromId(t.shipFromPartyId ?? ''); setDebitId(t.debitAccountId); setCreditId(t.creditAccountId ?? api.accounts.partyAccountId(t.partyId));
+    setInputType(t.inputType); setNarration(t.narration ?? ''); setLines(t.lines.map(fromVoucher));
+  };
   const set = (i: number, patch: Partial<LineState>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   const submit = async (post: boolean) => {
@@ -198,6 +206,7 @@ export function ExpenseVoucherPage() {
               footer={(q, close) => (
                 <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => { close(); setVendorDialog(q); }}><Plus /> Add service vendor</Button>
               )} />
+            <Button variant="soft" size="sm" className="self-start" disabled={!partyId} onClick={() => setCopyOpen(true)}>Copy From</Button>
           </div>
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-canvas/60 p-3">
             <div className="col-span-2"><Detail label="Address" value={billFrom.data?.address} testId="billfrom-address" /></div>
@@ -324,6 +333,7 @@ export function ExpenseVoucherPage() {
         <Button onClick={() => void submit(true)} disabled={pending}>Post voucher</Button>
       </div>
 
+      <CopyFromDialog open={copyOpen} onOpenChange={setCopyOpen} partyId={partyId} partyName={party?.name} onPick={applyCopy} />
       <AddVendorDialog open={vendorDialog !== null} onOpenChange={(o) => !o && setVendorDialog(null)} initialName={vendorDialog ?? ''} onAdded={pickParty} />
     </div>
   );
