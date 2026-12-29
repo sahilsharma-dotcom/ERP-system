@@ -2,7 +2,7 @@
  * The Scrap receipt's weights live only on its linked weigh slip (ticket 13, contract step after ticket 12).
  * `procurement/service.ts` recordGross/recordTare call the write helpers inside their own transaction, so a failure
  * rolls back the weighing too. Every reader of a receipt's gross/tare/net goes through `receiptWeights`/`withWeights`.
- * The slip uses the WS doc code (PLX/WS/26-27/0001), not the register's WBS.
+ * The slip is numbered in the plant's one weigh-slip series, WBS (PLX/WBS/26-27/0001), like register slips.
  */
 import { docNumber } from '@/lib/docNumber';
 import { emit } from '@/lib/events';
@@ -20,7 +20,7 @@ export interface ReceiptWeights {
   tare?: number;
   tareAt?: string;
   net?: number;
-  /** The linked slip's number (PLX/WS/26-27/0001). */
+  /** The linked slip's number (PLX/WBS/26-27/0001). */
   weighSlipNo?: string;
   weighSlipId?: string;
 }
@@ -57,7 +57,7 @@ export interface SlipWeighing {
 export function openReceiptSlip(db: DbDraft, r: ScrapReceipt, w: SlipWeighing, opts: { emit?: boolean } = {}): WeighSlip {
   const at = w.at ?? nowIso();
   const slip: WeighSlip = {
-    id: newId('ws'), plant: r.plant, slipNo: docNumber.next(r.plant, 'WS', new Date(at)), vehicleNo: r.vehicleNo,
+    id: newId('ws'), plant: r.plant, slipNo: docNumber.next(r.plant, 'WBS', new Date(at)), vehicleNo: r.vehicleNo,
     purpose: 'SCRAP_INWARD', partyId: r.dealerId, firstWeight: w.kg, firstAt: at, firstBy: w.by ?? currentRole(), status: 'OPEN', date: istDate(at),
     gatePassId: r.gatePassId, doc: { type: 'SCRAP_RECEIPT', id: r.id }, origin: 'SCRAP_RECEIPT',
   };
@@ -70,7 +70,7 @@ export function openReceiptSlip(db: DbDraft, r: ScrapReceipt, w: SlipWeighing, o
 
 /**
  * Seeds and test builders: give a stored receipt its slip directly (no events, weighed by WB). Call after the receipt's
- * gatePassId is set. Consumes the receipt's WS number.
+ * gatePassId is set. Consumes the next WBS number.
  */
 export function seedReceiptSlip(db: DbDraft, r: ScrapReceipt, w: { gross: number; grossAt: string; tare?: number; tareAt?: string }): WeighSlip {
   const s = openReceiptSlip(db, r, { kg: w.gross, at: w.grossAt, by: 'WB' }, { emit: false });

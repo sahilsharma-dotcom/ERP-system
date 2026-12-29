@@ -41,7 +41,7 @@ describe('S-11 weighbridge screen', () => {
     const id = await toTare();
     renderRoutes(`/gate/weigh-slip/${id}`, ROUTES, { role: 'WB' });
     const sheet = await screen.findByTestId('print-sheet');
-    for (const t of ['UK06AB1234', 'Gupta Traders, Rudrapur', '18,450 kg', '6,200 kg', '12,250 kg', 'PLX/WS/26-27/0001']) expect(sheet).toHaveTextContent(t);
+    for (const t of ['UK06AB1234', 'Gupta Traders, Rudrapur', '18,450 kg', '6,200 kg', '12,250 kg', 'PLX/WBS/26-27/0001']) expect(sheet).toHaveTextContent(t);
     expect(within(sheet).getAllByText('23-Dec-2026 10:00').length).toBeGreaterThanOrEqual(2);
   });
 

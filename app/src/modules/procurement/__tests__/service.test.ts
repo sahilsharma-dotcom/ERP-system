@@ -68,7 +68,7 @@ describe('S-11 weighbridge', () => {
   it('TC-S11-02 recordGross sets WEIGHED_GROSS with a weigh slip no. and time', async () => {
     const id = await toAtGate();
     const r = await api.procurement.recordGross(id, 18450);
-    expect(r).toMatchObject({ status: 'WEIGHED_GROSS', gross: 18450, weighSlipNo: 'PLX/WS/26-27/0001', grossAt: new Date().toISOString() });
+    expect(r).toMatchObject({ status: 'WEIGHED_GROSS', gross: 18450, weighSlipNo: 'PLX/WBS/26-27/0001', grossAt: new Date().toISOString() });
   });
   it('TC-S11-04 invalid gross weights are rejected', async () => {
     const id = await toAtGate();

@@ -12,10 +12,10 @@ export function financialYear(d: Date): string {
 
 /**
  * Document types in use. Add new ones here (append only).
- * SR scrap receipt · GPI/GPO/GPR/GPS gate passes · WS weigh slip · PO · GRN · PB purchase bill ·
+ * SR scrap receipt · GPI/GPO/GPR/GPS gate passes · WS (retired: old scrap weigh slips) · PO · GRN · PB purchase bill ·
  * SIV self-invoice · LOT · ZT zone transfer · MI material issue · PR · PRO production order ·
  * QT quote · SO · DN dispatch note · INV tax invoice · SINV scrap invoice ·
- * Accounts vouchers: DE direct expense · PV payment · RV receipt · JV journal · DBN debit note · CRN credit note · WBS weighbridge slip (WS is the scrap weigh slip)
+ * Accounts vouchers: DE direct expense · PV payment · RV receipt · JV journal · DBN debit note · CRN credit note · WBS weigh slip (every slip, register or Scrap receipt)
  */
 export type DocType =
   | 'SR' | 'GPI' | 'GPO' | 'GPR' | 'GPS' | 'WS' | 'PO' | 'GRN' | 'PB' | 'SIV' | 'LOT' | 'ZT' | 'MI' | 'PR'

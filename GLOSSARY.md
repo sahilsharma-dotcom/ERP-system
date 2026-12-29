@@ -59,7 +59,7 @@ _Avoid_: RGP, loan out
 **Weigh slip**:
 The weighbridge record of a truck's gross weight (loaded) and tare weight (empty). Net weight is the difference.
 Every truck weighed at the plant gets one, whatever it was weighed for (its purpose: Scrap inward, RM inward, Sales dispatch, Scrap sale or Empty/Other). It is captured as a first and a second weight; the higher is the gross and the lower the tare, so inward and outward trucks both work. A slip with only the first weight is **Open**. All slips at a plant form the **Weighbridge register**.
-A slip can be linked to a **Gate pass** and to one document (Scrap receipt, Dispatch, GRN or Scrap sale); a document has at most one slip. Weighing a **Scrap receipt** creates its slip, which follows the receipt and cannot be relinked; the receipt's gross, tare and net are read from that slip and stored nowhere else. Slips from the Weighbridge register are numbered WBS, slips a Scrap receipt creates WS.
+A slip can be linked to a **Gate pass** and to one document (Scrap receipt, Dispatch, GRN or Scrap sale); a document has at most one slip. Weighing a **Scrap receipt** creates its slip, which follows the receipt and cannot be relinked; the receipt's gross, tare and net are read from that slip and stored nowhere else. All slips are numbered in one series per plant and financial year, WBS, whether started at the Weighbridge register or by a Scrap receipt.
 A new slip links itself to the vehicle's open Gate pass when exactly one matches. An **Unusual tare** alert is raised when a vehicle's tare is off its average over at least 3 past visits by more than the plant's limit (default 2%).
 _Avoid_: Weighment, kanta parchi
 

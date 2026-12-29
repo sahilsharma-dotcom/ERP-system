@@ -18,7 +18,7 @@ export type WeighSlipStatus = 'OPEN' | 'COMPLETE';
 export interface WeighSlip {
   id: string;
   plant: PlantCode;
-  slipNo: string; // PLX/WS/26-27/0001
+  slipNo: string; // PLX/WBS/26-27/0001
   vehicleNo: string;
   purpose: WeighPurpose;
   /** Master party (dealer / supplier / customer), if any. */

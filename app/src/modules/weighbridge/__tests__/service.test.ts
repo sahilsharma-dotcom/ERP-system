@@ -5,7 +5,7 @@ import { asRole, freezeTime, loadFixture } from '@/test/helpers';
 describe('api.weighbridge', () => {
   beforeEach(() => asRole('WB'));
 
-  it('TC-MP11-01 starting a weighment numbers the slip WS per plant and FY and lists it as Open', async () => {
+  it('TC-MP11-01 starting a weigh slip numbers it WBS per plant and FY and lists it as Open', async () => {
     const slip = await api.weighbridge.start({ vehicleNo: 'uk06 ab 1234', purpose: 'SCRAP_INWARD', firstWeight: 18450 });
     expect(slip.slipNo).toBe('PLX/WBS/26-27/0001');
     const rows = await api.weighbridge.register();

@@ -83,7 +83,7 @@ describe('MP-15 demo weigh slips', () => {
       expect(s, r.receiptNo).toBeDefined();
       expect(s.plant).toBe(r.plant);
       expect(s.slipNo).toBe(r.weighSlipNo);
-      expect(s.slipNo).toMatch(/\/WS\//);
+      expect(s.slipNo).toMatch(/\/WBS\//);
       expect(s.purpose).toBe('SCRAP_INWARD');
       if (r.tare !== undefined) expect(s).toMatchObject({ status: 'COMPLETE', gross: r.gross, tare: r.tare, net: r.net });
       else expect(s).toMatchObject({ status: 'OPEN', firstWeight: r.gross });

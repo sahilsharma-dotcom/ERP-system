@@ -15,7 +15,7 @@ describe('MP-12 Weigh slip links: pages', () => {
     const id = await toTare({ gross: 18450, tare: 6200 });
     renderRoutes(`/procurement/receipts/${id}`, { '/procurement/receipts/:id': ReceiptDetailPage }, { role: 'PO' });
     const card = await screen.findByRole('region', { name: 'Weigh slip' });
-    await within(card).findByText('PLX/WS/26-27/0001');
+    await within(card).findByText('PLX/WBS/26-27/0001');
     expect(card).toHaveTextContent('12,250 kg');
     expect(card).toHaveTextContent('Complete');
     expect(within(card).queryByRole('button', { name: /link weigh slip/i })).not.toBeInTheDocument();
@@ -26,7 +26,7 @@ describe('MP-12 Weigh slip links: pages', () => {
     const id = await toTare();
     const receiptNo = (await api.procurement.receipt(id)).receipt.receiptNo;
     renderRoutes('/weighbridge', { '/weighbridge': WeighbridgeRegisterPage }, { role: 'WB' });
-    const row = await screen.findByRole('row', { name: /PLX\/WS\/26-27\/0001/ });
+    const row = await screen.findByRole('row', { name: /PLX\/WBS\/26-27\/0001/ });
     expect(row).toHaveTextContent(`Scrap receipt ${receiptNo}`);
     expect(within(row).queryByRole('button', { name: /link slip/i })).not.toBeInTheDocument();
   });

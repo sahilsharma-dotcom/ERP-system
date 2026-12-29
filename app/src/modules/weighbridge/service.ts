@@ -17,8 +17,8 @@ import type { WeighDocRef, WeighDocType, WeighPurpose, WeighSlip, WeighSlipStatu
 import { allDocs, docInfo, gatePassTargets, linkFields, slipOfDoc, type LinkTarget } from './links';
 
 /**
- * Document type for register slips: PLX/WBS/26-27/0001, per plant and FY.
- * (Slips opened by a Scrap receipt's gross weighing use `WS`; see scrapFlow.ts.)
+ * Document type for every weigh slip: PLX/WBS/26-27/0001, per plant and FY.
+ * Slips opened by a Scrap receipt's gross weighing use the same series (scrapFlow.ts).
  */
 export const WEIGH_SLIP_DOC = 'WBS';
 /** Who may capture weights. The register is visible to the same roles. */

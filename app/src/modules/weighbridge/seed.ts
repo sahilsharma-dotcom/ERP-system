@@ -4,7 +4,7 @@
  * - every Dispatch with weights gets a Sales dispatch slip (empty truck first, loaded second) linked to it and its gate pass;
  * - every closed Scrap sale gets a Scrap sale slip whose net is the kg sold;
  * - a few third-party (Empty/Other) weighings with a fee at both plants.
- * Scrap receipts get their WS slips from the procurement seed itself (ticket 13, `seedReceiptSlip`).
+ * Scrap receipts get their slips from the procurement seed itself (ticket 13, `seedReceiptSlip`).
  * Documents that already have a slip (made by a live flow) are skipped. All dates are relative to `ctx`.
  */
 import type { SeedContext } from '@/data/seed.registry';

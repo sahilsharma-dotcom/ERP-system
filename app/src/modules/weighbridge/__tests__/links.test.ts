@@ -7,7 +7,7 @@ import { confirmedSO, dispatchFifo } from '@/modules/sales/__tests__/fulfil.help
 describe('MP-12 Weigh slip links: the Scrap receipt creates its slip', () => {
   beforeEach(() => dealersOnly());
 
-  it('TC-MP12-01 gross weighing creates an Open slip linked to the receipt and its gate pass, numbered with the receipt WS no', async () => {
+  it('TC-MP12-01 gross weighing creates an Open slip linked to the receipt and its gate pass, numbered in the one WBS series', async () => {
     const id = await toAtGate();
     const r = await api.procurement.recordGross(id, 18450);
     const slip = await api.weighbridge.slipFor('SCRAP_RECEIPT', id);
@@ -15,9 +15,11 @@ describe('MP-12 Weigh slip links: the Scrap receipt creates its slip', () => {
       slipNo: r.weighSlipNo, vehicleNo: 'UK06AB1234', purpose: 'SCRAP_INWARD', partyId: 'D-01', firstWeight: 18450, status: 'OPEN',
       gatePassId: r.gatePassId, doc: { type: 'SCRAP_RECEIPT', id }, origin: 'SCRAP_RECEIPT', docNo: r.receiptNo,
     });
-    expect(slip!.slipNo).toBe('PLX/WS/26-27/0001');
-    expect(getDb().counters['doc:PLX/WBS/26-27']).toBeUndefined();
+    expect(slip!.slipNo).toBe('PLX/WBS/26-27/0001');
     expect((await api.weighbridge.register()).map((s) => s.id)).toEqual([slip!.id]);
+    asRole('WB');
+    const next = await api.weighbridge.start({ vehicleNo: 'UK06AB9999', purpose: 'OTHER', firstWeight: 9000 });
+    expect(next.slipNo).toBe('PLX/WBS/26-27/0002');
   });
 
   it('TC-MP12-02 tare weighing completes the slip with the same gross, tare and net as the receipt', async () => {

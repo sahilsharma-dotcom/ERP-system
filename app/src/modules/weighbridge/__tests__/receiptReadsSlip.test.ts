@@ -25,7 +25,7 @@ describe('MP-13 Scrap receipt reads its weights from the weigh slip', () => {
     const id = await toTare({ gross: 18450, tare: 6200 });
     expect(storedKeys(id)).not.toEqual(expect.arrayContaining([expect.stringMatching(new RegExp(`^(${WEIGHT_KEYS.join('|')})$`))]));
     const slip = receiptSlip(getDb(), id)!;
-    expect(slip).toMatchObject({ status: 'COMPLETE', gross: 18450, tare: 6200, net: 12250, slipNo: 'PLX/WS/26-27/0001' });
+    expect(slip).toMatchObject({ status: 'COMPLETE', gross: 18450, tare: 6200, net: 12250, slipNo: 'PLX/WBS/26-27/0001' });
     const r = (await api.procurement.receipt(id)).receipt;
     expect(r).toMatchObject({ gross: 18450, tare: 6200, net: 12250, weighSlipNo: slip.slipNo, grossAt: slip.grossAt, tareAt: slip.tareAt });
   });
@@ -38,7 +38,7 @@ describe('MP-13 Scrap receipt reads its weights from the weigh slip', () => {
     expect(r.net).toBeUndefined();
     asRole('WB');
     const q = await api.procurement.weighbridgeQueue();
-    expect(q.awaitingTare[0]).toMatchObject({ id, gross: 18450, weighSlipNo: 'PLX/WS/26-27/0001' });
+    expect(q.awaitingTare[0]).toMatchObject({ id, gross: 18450, weighSlipNo: 'PLX/WBS/26-27/0001' });
   });
 
   it('TC-MP13-03 sorting checks its total against the slip net', async () => {
