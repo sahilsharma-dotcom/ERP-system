@@ -1,15 +1,19 @@
 import { useId } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronRight, Circle } from 'lucide-react';
-import { navSections, type NavEntry } from '@/app/nav.registry';
+import { activeNavEntry, navSections, type NavEntry } from '@/app/nav.registry';
 import { cn } from '@/lib/utils';
 import { CountPill, NavBadge, useNavBadgeTotal } from '../NavBadge';
 import type { NavGroupView } from './useNavGroups';
 
-export function NavItem({ entry, onNavigate }: { entry: NavEntry; onNavigate?: () => void }) {
+/**
+ * `active`: whether this is the group's longest-matching link. A non-matching link then only lights up on an
+ * exact path, so `/accounts` (Chart of accounts) stays dark on `/accounts/vouchers`.
+ */
+export function NavItem({ entry, onNavigate, active }: { entry: NavEntry; onNavigate?: () => void; active?: boolean }) {
   const Icon = entry.icon ?? Circle;
   return (
-    <NavLink to={entry.path} end={entry.path === '/dashboard'} onClick={onNavigate}
+    <NavLink to={entry.path} end={active === undefined ? entry.path === '/dashboard' : !active} onClick={onNavigate}
       className={({ isActive }) => cn(
         'group relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors',
         isActive ? 'bg-brand-soft text-brand-strong' : 'text-ink-2 hover:bg-canvas hover:text-ink',
@@ -28,14 +32,16 @@ export function NavItem({ entry, onNavigate }: { entry: NavEntry; onNavigate?: (
 
 /** A group's links. Shared by the sidebar, the mobile "More" sheet and the rail flyout. */
 export function NavGroupLinks({ group, onNavigate, id, className }: { group: NavGroupView; onNavigate?: () => void; id?: string; className?: string }) {
+  const activeId = activeNavEntry(group.items, useLocation().pathname)?.id;
+  const item = (n: NavEntry) => <NavItem key={n.id} entry={n} onNavigate={onNavigate} active={n.id === activeId} />;
   return (
     <div id={id} role="group" aria-label={group.label} className={cn('space-y-0.5', className)}>
       {navSections(group.id, group.items).map((sec) => sec.label === undefined
-        ? sec.items.map((n) => <NavItem key={n.id} entry={n} onNavigate={onNavigate} />)
+        ? sec.items.map(item)
         : (
           <div key={sec.label} role="group" aria-label={sec.label} className="space-y-0.5 pt-1.5 first:pt-0">
             <div aria-hidden className="px-3 pb-0.5 text-[10.5px] font-medium uppercase tracking-[0.06em] text-faint">{sec.label}</div>
-            {sec.items.map((n) => <NavItem key={n.id} entry={n} onNavigate={onNavigate} />)}
+            {sec.items.map(item)}
           </div>
         ))}
     </div>

@@ -186,3 +186,12 @@ describe('NA-01 mobile "More" sheet', () => {
     expect(sheet.getByRole('link', { name: 'Vouchers' })).toBeInTheDocument();
   });
 });
+
+describe('NA-01 active link', () => {
+  it('TC-NA01-12 only the longest-matching link is current: Chart of accounts stays dark on Vouchers', async () => {
+    renderWithApp('/accounts/vouchers', { role: 'AC' });
+    const s = await sidebar();
+    expect(s.getByRole('link', { name: 'Vouchers' })).toHaveAttribute('aria-current', 'page');
+    expect(s.getByRole('link', { name: 'Chart of accounts' })).not.toHaveAttribute('aria-current');
+  });
+});
