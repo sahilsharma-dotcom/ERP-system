@@ -6,4 +6,4 @@ import { ACCOUNTS_ROLES } from './service';
 import { ReceiptVoucherPage } from './pages/ReceiptVoucherPage';
 
 registerRoute({ id: 'accounts.receiptNew', path: '/accounts/receipts/new', element: ReceiptVoucherPage, roles: ACCOUNTS_ROLES, title: 'Receipt voucher' });
-registerNav({ id: 'accounts.receiptNew', path: '/accounts/receipts/new', label: 'Receipt voucher', group: 'accounts', icon: HandCoins, order: 25 });
+registerNav({ id: 'accounts.receiptNew', path: '/accounts/receipts/new', label: 'Receipt voucher', group: 'accounts', section: 'Entry', icon: HandCoins, order: 25 });

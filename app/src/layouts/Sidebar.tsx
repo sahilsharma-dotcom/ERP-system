@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { useSession } from '@/api/session';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -5,6 +7,8 @@ import { theme } from '@/theme/theme.config';
 import { roleName } from '@/app/roles';
 import { NavGroupSection } from './nav/NavGroupSection';
 import { useNavGroups } from './nav/useNavGroups';
+import { navSections } from '@/app/nav.registry';
+import { FindScreen, NoScreensMatch } from './nav/FindScreen';
 
 export { NavItem } from './nav/NavGroupSection';
 
@@ -19,12 +23,22 @@ function GroupControls({ onExpand, onCollapse }: { onExpand: () => void; onColla
   );
 }
 
-/** The sidebar's group list: Overview links, then one expandable section per group. */
+/** The sidebar's group list: the find box, Overview links, then one expandable section per group. */
 export function SidebarNav() {
-  const { groups, toggle, expandAll, collapseAll } = useNavGroups();
+  const [query, setQuery] = useState('');
+  const navigate = useNavigate();
+  const { groups, searching, toggle, expandAll, collapseAll } = useNavGroups(query);
+  const openFirstMatch = () => {
+    const first = groups.flatMap((g) => navSections(g.id, g.items).flatMap((s) => s.items))[0];
+    if (!searching || !first) return;
+    setQuery('');
+    navigate(first.path);
+  };
   return (
     <nav aria-label="Main" className="scrollbar-thin flex-1 space-y-3 overflow-y-auto px-3 pb-6 pt-1">
-      <GroupControls onExpand={expandAll} onCollapse={collapseAll} />
+      <FindScreen value={query} onChange={setQuery} onSubmit={openFirstMatch} />
+      {!searching && <GroupControls onExpand={expandAll} onCollapse={collapseAll} />}
+      {searching && !groups.length && <NoScreensMatch />}
       {groups.map((g) => <NavGroupSection key={g.id} group={g} onToggle={() => toggle(g.id)} />)}
     </nav>
   );

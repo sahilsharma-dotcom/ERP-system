@@ -14,4 +14,4 @@ registerSeed({ id: 'accounts.recurringDemo', fixture: 'demo', order: 15, build: 
 
 registerRoute({ id: 'accounts.recurring', path: '/accounts/recurring', element: RecurringVouchersPage, roles: ACCOUNTS_ROLES, title: 'Recurring vouchers' });
 
-registerNav({ id: 'accounts.recurring', path: '/accounts/recurring', label: 'Recurring vouchers', group: 'accounts', icon: Repeat, order: 25 });
+registerNav({ id: 'accounts.recurring', path: '/accounts/recurring', label: 'Recurring vouchers', group: 'accounts', section: 'Entry', icon: Repeat, order: 25 });

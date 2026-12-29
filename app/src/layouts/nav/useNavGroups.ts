@@ -22,8 +22,10 @@ export interface NavGroupView {
 /**
  * The sidebar's groups for the current session and URL, with open/closed state.
  * Open = the Role's remembered set, plus the active route's group (unless the user just closed it here).
+ * While `query` holds text (the "Find a screen" box), only matching links show, their groups are open and the
+ * rest are hidden; the remembered layout is neither read nor changed until the query is cleared.
  */
-export function useNavGroups() {
+export function useNavGroups(query = '') {
   const session = useSession();
   useDataVersion();
   const { pathname } = useLocation();
@@ -32,10 +34,13 @@ export function useNavGroups() {
   // The pathname at which the user closed the active group; navigating elsewhere re-opens it.
   const [dismissedAt, setDismissedAt] = useState<string | null>(null);
 
-  const items = visibleNav(session);
-  const activeGroup = activeNavEntry(items, pathname)?.group;
+  const all = visibleNav(session);
+  const activeGroup = activeNavEntry(all, pathname)?.group;
+  const q = query.trim().toLowerCase();
+  const searching = q.length > 0;
+  const items = searching ? all.filter((n) => n.label.toLowerCase().includes(q)) : all;
   const isOpen = (g: NavGroup) =>
-    g === 'overview' || openGroups.includes(g) || (g === activeGroup && dismissedAt !== pathname);
+    searching || g === 'overview' || openGroups.includes(g) || (g === activeGroup && dismissedAt !== pathname);
 
   const groups: NavGroupView[] = NAV_GROUPS.map((g) => ({
     ...g,
@@ -47,7 +52,7 @@ export function useNavGroups() {
   })).filter((g) => g.items.length);
 
   const toggle = (g: NavGroup) => {
-    if (g === 'overview') return;
+    if (g === 'overview' || searching) return;
     if (isOpen(g)) {
       updateUiPrefs(role, (p) => ({ openGroups: p.openGroups.filter((x) => x !== g) }));
       if (g === activeGroup) setDismissedAt(pathname);
@@ -66,5 +71,5 @@ export function useNavGroups() {
     setDismissedAt(null);
   };
 
-  return { groups, activeGroup, toggle, expandAll, collapseAll };
+  return { groups, activeGroup, searching, toggle, expandAll, collapseAll };
 }

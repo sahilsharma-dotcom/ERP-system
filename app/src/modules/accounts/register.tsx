@@ -15,6 +15,6 @@ registerRoute({ id: 'accounts.vouchers', path: '/accounts/vouchers', element: Vo
 registerRoute({ id: 'accounts.journalNew', path: '/accounts/journal/new', element: JournalVoucherPage, roles: ACCOUNTS_ROLES, title: 'Journal voucher' });
 registerRoute({ id: 'accounts.voucher', path: '/accounts/vouchers/:id', element: VoucherViewPage, roles: ACCOUNTS_ROLES, title: 'Voucher' });
 
-registerNav({ id: 'accounts.chart', path: '/accounts', label: 'Chart of accounts', group: 'accounts', icon: BookUser, order: 10 });
-registerNav({ id: 'accounts.vouchers', path: '/accounts/vouchers', label: 'Vouchers', group: 'accounts', icon: FileText, order: 20 });
-registerNav({ id: 'accounts.statement', path: '/accounts/statement', label: 'Account statement', group: 'accounts', icon: BookOpenText, order: 30 });
+registerNav({ id: 'accounts.chart', path: '/accounts', label: 'Chart of accounts', group: 'accounts', section: 'Books', icon: BookUser, order: 10 });
+registerNav({ id: 'accounts.vouchers', path: '/accounts/vouchers', label: 'Vouchers', group: 'accounts', section: 'Entry', icon: FileText, order: 20 });
+registerNav({ id: 'accounts.statement', path: '/accounts/statement', label: 'Account statement', group: 'accounts', section: 'Books', icon: BookOpenText, order: 30 });

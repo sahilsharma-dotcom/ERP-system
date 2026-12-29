@@ -6,4 +6,4 @@ import { ACCOUNTS_ROLES } from './service';
 import { GstChecklistPage } from './pages/GstChecklistPage';
 
 registerRoute({ id: 'accounts.gstChecklist', path: '/accounts/gst-checklist', element: GstChecklistPage, roles: ACCOUNTS_ROLES, title: 'Month-end GST checklist' });
-registerNav({ id: 'accounts.gstChecklist', path: '/accounts/gst-checklist', label: 'GST checklist', group: 'accounts', icon: ListChecks, order: 65 });
+registerNav({ id: 'accounts.gstChecklist', path: '/accounts/gst-checklist', label: 'GST checklist', group: 'accounts', section: 'GST', icon: ListChecks, order: 65 });
