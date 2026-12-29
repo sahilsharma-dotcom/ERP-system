@@ -1,7 +1,7 @@
 /** Cost allocation rules (ticket 04). Pure: no store access. Money is reconciled in paise. */
 import type { CostAllocation, CostAllocationInput } from './types';
+import { paise } from '@/lib/money';
 
-const paise = (x: number): number => Math.round(x * 100);
 /** Percent in hundredths of a percent (2 decimals). */
 const bp = (x: number): number => Math.round(x * 100);
 

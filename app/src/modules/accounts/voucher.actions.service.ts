@@ -16,6 +16,7 @@ import type { ExpenseInput } from './expense.service';
 import { paymentVoucherFor } from './purchase.postings';
 import type { ExpenseLineInput, Voucher, VoucherType } from './types';
 import type { NoteType, VoucherAttachment } from './voucher.actions.types';
+import { paise } from '@/lib/money';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -115,7 +116,6 @@ export function cancelPaymentVoucherOf(billId: string, index: number): void {
 
 // ───────────────────────────── Debit / Credit notes ─────────────────────────────
 
-const paise = (n: number) => Math.round(n * 100);
 const isNote = (v: Voucher) => v.type === 'DBN' || v.type === 'CRN';
 
 /** A voucher's amount: the total of its debit lines. */

@@ -15,6 +15,7 @@ import { computeExpense, expenseEntries } from './expense.logic';
 import { needsApproval, submitForApproval } from './expense.approval.service';
 import type { CostAllocationInput, DirectExpense, ExpenseInputType, ExpenseLineInput, ExpenseParty, Voucher } from './types';
 import { buildCostAllocation } from './costCentre.service';
+import { clean } from '@/lib/utils';
 
 export class DuplicateBillError extends AppError {
   constructor(message: string, details?: unknown) {
@@ -29,11 +30,6 @@ export const EXPENSE_INPUT_TYPES: { id: ExpenseInputType; label: string }[] = [
 ];
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-function clean<T extends object>(o: T): T {
-  for (const k of Object.keys(o) as (keyof T)[]) if (o[k] === undefined) delete o[k];
-  return o;
-}
 
 /** HSN/SAC and GST rate a new line starts with, from the Debit A/c (story 4). */
 export function expenseLineDefaults(accountId: string): { hsnSac: string; gstRate: number } {

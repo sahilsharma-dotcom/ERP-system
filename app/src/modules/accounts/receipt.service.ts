@@ -15,6 +15,7 @@ import type { Invoice, PaymentMode } from '@/types';
 import { paymentAccountId } from './purchase.postings';
 import { ACCOUNTS_ROLES, getAccount, partyAccountId, postEntries, validateEntries } from './service';
 import type { ReceiptAdjustment, ReceiptInfo, Voucher } from './types';
+import { paise } from '@/lib/money';
 
 /** An adjustment would take an invoice past its outstanding amount, or past the receipt itself. */
 export class OverAdjustedError extends AppError {
@@ -88,7 +89,6 @@ export interface ReceiptInput {
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const paise = (n: number) => Math.round(n * 100);
 
 /** Record and post a Receipt voucher (PLX/RV/26-27/0001). */
 export function createReceipt(input: ReceiptInput): Voucher {

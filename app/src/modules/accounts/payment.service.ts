@@ -24,8 +24,8 @@ import { assertBillPayable } from '@/modules/procurement/paymentHold';
 import { billSourceType, paymentAccountId } from './purchase.postings';
 import { ACCOUNTS_ROLES, getAccount, partyAccountId, postEntries, validateEntries } from './service';
 import type { OpenItem, PayableType, PaymentAdjustment, PaymentDetail, Voucher } from './types';
+import { paise } from '@/lib/money';
 
-const paise = (n: number) => Math.round(n * 100);
 
 /** Amount of a DE voucher owed to the party: what its lines credit to the party account. */
 const expenseOwed = (v: Voucher, partyAccount: string): number =>

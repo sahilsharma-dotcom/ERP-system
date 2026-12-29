@@ -14,6 +14,7 @@ import { computeExpense, expenseEntries } from './expense.logic';
 import { firstPeriodFrom } from './recurring.logic';
 import type { RecurringFrequency, RecurringVoucher } from './recurring.types';
 import type { ExpenseLineInput, Voucher } from './types';
+import { clean } from '@/lib/utils';
 
 export const RECURRING_FREQUENCIES: { id: RecurringFrequency; label: string }[] = [
   { id: 'MONTHLY', label: 'Monthly' },
@@ -23,11 +24,6 @@ export const RECURRING_FREQUENCIES: { id: RecurringFrequency; label: string }[] 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** Extra voucher details a draft copies from its source as they are (ticket 04's cost allocation). */
 const CARRY_KEY = /alloc|costCentre/i;
-
-function clean<T extends object>(o: T): T {
-  for (const k of Object.keys(o) as (keyof T)[]) if (o[k] === undefined) delete o[k];
-  return o;
-}
 
 const all = (): RecurringVoucher[] => Object.values(getDb().recurringVouchers ?? {});
 

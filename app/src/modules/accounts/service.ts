@@ -13,6 +13,8 @@ import { getDb, newId, transact } from '@/store/db';
 import { activePlant, requireRole } from '@/store/session';
 import type { Party, PlantCode, RoleCode } from '@/types';
 import type { Account, AccountHead, AccountView, Posting, SourceRef, Voucher, VoucherLine } from './types';
+import { paise } from '@/lib/money';
+import { clean } from '@/lib/utils';
 
 export const ACCOUNT_HEADS: { id: AccountHead; label: string }[] = [
   { id: 'EXPENSES', label: 'Expenses' },
@@ -151,13 +153,6 @@ export function deactivateAccount(id: string): AccountView {
 
 // ───────────────────────────── Posting (the central operation) ─────────────────────────────
 
-/** Drop undefined keys before storing (stored records compare cleanly with toEqual). */
-function clean<T extends object>(o: T): T {
-  for (const k of Object.keys(o) as (keyof T)[]) if (o[k] === undefined) delete o[k];
-  return o;
-}
-
-const paise = (n: number) => Math.round(n * 100);
 const rupees = (p: number) => p / 100;
 
 export interface EntryInput {

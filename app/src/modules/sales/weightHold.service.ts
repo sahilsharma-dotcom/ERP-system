@@ -5,7 +5,7 @@
  * both mark-OUT paths (gate/service.ts and dispatch.service.ts) read `weightHoldCheck`.
  * Approve = release with a reason. Reject = send back for reloading: the slip is unlinked and the truck waits for a new weighing.
  */
-import { ValidationError } from '@/lib/errors';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 import { getDb } from '@/store/db';
 import { createApproval } from '@/modules/approvals/service';
 import { holdsFor, pendingHold } from '@/modules/approvals/holds';
@@ -16,7 +16,6 @@ import { link } from '@/modules/weighbridge/service';
 import type { WeighSlip } from '@/modules/weighbridge/types';
 import type { ApprovalItem, ApprovalStatus, Dispatch } from '@/types';
 import { pickedKg } from './fulfil.logic';
-import { NotFoundError } from '@/lib/errors';
 import { activePlant } from '@/store/session';
 import { DEFAULT_DISPATCH_WEIGHT_TOLERANCE_PCT, weightDifference } from './weightHold.logic';
 

@@ -9,8 +9,8 @@ import { activePlant, requireRole } from '@/store/session';
 import type { PurchaseBill } from '@/types';
 import { ACCOUNTS_ROLES, SOURCE_LINKS } from './service';
 import type { Posting, Voucher } from './types';
+import { paise } from '@/lib/money';
 
-const paise = (n: number) => Math.round(n * 100);
 const rupees = (p: number) => p / 100;
 const sumOf = <T>(xs: T[], f: (x: T) => number) => rupees(xs.reduce((s, x) => s + paise(f(x)), 0));
 

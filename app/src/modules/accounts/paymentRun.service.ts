@@ -21,13 +21,13 @@ import { ACCOUNTS_ROLES } from './service';
 import { createPayment, openExpenses, postPayment } from './payment.service';
 import type { PayableType, Voucher } from './types';
 import type { PaymentRun, PaymentRunParty } from './paymentRun.types';
+import { paise } from '@/lib/money';
 
 export const PAYMENT_RUN = 'PAYMENT_RUN';
 export const PAYMENT_RUN_REF = 'PAYMENT_RUN';
 export const DEFAULT_PAYMENT_RUN_THRESHOLD = 500000;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const paise = (n: number) => Math.round(n * 100);
 
 // ───────────── threshold ─────────────
 
