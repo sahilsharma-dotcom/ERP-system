@@ -4,14 +4,13 @@
  * Debit/Credit notes against a posted voucher.
  */
 import { InvalidTransitionError, ValidationError } from '@/lib/errors';
-import { docNumber } from '@/lib/docNumber';
 import { emit } from '@/lib/events';
 import { formatINR } from '@/lib/format';
-import { istAt, nowIso } from '@/lib/time';
+import { nowIso } from '@/lib/time';
 import { getDb, newId, transact } from '@/store/db';
 import { currentRole, requireRole } from '@/store/session';
 import { reverseBillPayment } from '@/modules/procurement/service';
-import { ACCOUNTS_ROLES, getVoucher, listVouchers, postEntries, validateEntries, type EntryInput } from './service';
+import { ACCOUNTS_ROLES, getVoucher, listVouchers, postVoucher, reversePostings, validateEntries, type EntryInput } from './service';
 import type { ExpenseInput } from './expense.service';
 import { paymentVoucherFor } from './purchase.postings';
 import type { ExpenseLineInput, Voucher, VoucherType } from './types';
@@ -81,17 +80,8 @@ export function cancelVoucher(id: string, reason: string): Voucher {
 
 /** Write the reversing postings and mark the voucher Cancelled. Joins the caller's transaction; checks nothing. */
 export function writeCancellation(v: Voucher, why: string, by: Voucher['createdBy']): void {
-  const own = Object.values(getDb().postings)
-    .filter((p) => p.source.id === v.id && p.source.type === v.type && !p.reverses)
-    .sort((a, b) => a.seq - b.seq);
   transact((db) => {
-    if (own.length) {
-      const written = postEntries({
-        plant: v.plant, date: v.date, source: { type: v.type, id: v.id, no: v.no },
-        entries: own.map((p) => ({ accountId: p.accountId, debit: p.credit, credit: p.debit, narration: `Cancelled: ${why}` })),
-      });
-      written.forEach((p, i) => { db.postings[p.id].reverses = own[i].id; });
-    }
+    reversePostings({ type: v.type, id: v.id, no: v.no }, { date: v.date, narration: `Cancelled: ${why}` });
     const cur = db.vouchers[v.id];
     cur.status = 'CANCELLED';
     cur.cancelled = { reason: why, by, at: nowIso() };
@@ -201,15 +191,12 @@ export function raiseNote(originalId: string, input: NoteInput): Voucher {
   const lines = validateEntries(v.plant, entries);
   return transact((db) => {
     const id = newId('vch');
-    const no = docNumber.next(v.plant, input.type, istAt(input.date, 12));
     const at = nowIso();
-    const note: Voucher = {
-      id, plant: v.plant, type: input.type, no, date: input.date, status: 'POSTED', lines, narration,
-      createdBy: role, createdAt: at, postedAt: at, origin: { type: v.type, id: v.id, no: v.no },
+    db.vouchers[id] = {
+      id, plant: v.plant, type: input.type, date: input.date, status: 'OPEN', lines, narration,
+      createdBy: role, createdAt: at, origin: { type: v.type, id: v.id, no: v.no },
     };
-    db.vouchers[id] = note;
-    postEntries({ plant: v.plant, date: note.date, source: { type: input.type, id, no }, entries: lines.map((l) => ({ ...l, narration })) });
-    return db.vouchers[id];
+    return postVoucher(id, { at, entries: lines.map((l) => ({ ...l, narration })) });
   });
 }
 

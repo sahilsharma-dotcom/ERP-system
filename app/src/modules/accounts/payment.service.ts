@@ -11,8 +11,7 @@
  * and raises no second PV. The voucher then posts one set of entries for its whole amount.
  */
 import { NotFoundError, ValidationError } from '@/lib/errors';
-import { docNumber } from '@/lib/docNumber';
-import { istAt, nowIso } from '@/lib/time';
+import { nowIso } from '@/lib/time';
 import { round2 } from '@/lib/gst';
 import { formatINR } from '@/lib/format';
 import { getDb, newId, transact } from '@/store/db';
@@ -22,7 +21,7 @@ import { billBalance, billPaid, recordPayment } from '@/modules/procurement/serv
 import { validatePayment } from '@/modules/procurement/logic';
 import { assertBillPayable } from '@/modules/procurement/paymentHold';
 import { billSourceType, paymentAccountId } from './purchase.postings';
-import { ACCOUNTS_ROLES, getAccount, partyAccountId, postEntries, validateEntries } from './service';
+import { ACCOUNTS_ROLES, getAccount, partyAccountId, postVoucher, validateEntries } from './service';
 import type { OpenItem, PayableType, PaymentAdjustment, PaymentDetail, Voucher } from './types';
 import { paise } from '@/lib/money';
 
@@ -205,11 +204,6 @@ function postPaymentVoucher(id: string): Voucher {
       a.paymentIndex = db.bills[a.id].payments.length;
       recordPayment(a.id, { amount: a.amount, mode: d.mode, reference: d.reference, date: v.date });
     }
-    const no = docNumber.next(v.plant, 'PV', istAt(v.date, 12));
-    v.no = no;
-    v.status = 'POSTED';
-    v.postedAt = nowIso();
-    postEntries({ plant: v.plant, date: v.date, source: { type: 'PV', id, no }, entries: v.lines });
-    return db.vouchers[id];
+    return postVoucher(id);
   });
 }

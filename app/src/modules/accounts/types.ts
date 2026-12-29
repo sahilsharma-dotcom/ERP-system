@@ -91,6 +91,8 @@ export interface Posting {
   source: SourceRef;
   /** Monotonic order of writing, for stable statements. */
   seq: number;
+  /** Set on a reversing posting (a cancelled voucher or invoice): the posting it reverses. Written with the posting. */
+  reverses?: string;
 }
 
 /** A plant's cost centre (Washing Line, Admin...). Master data; ticket 04 builds on it. */

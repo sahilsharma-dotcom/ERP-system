@@ -4,13 +4,13 @@
  * Postings are rebuilt from the voucher's expense details when it moves to Posted.
  */
 import { AppError, InvalidTransitionError, NotFoundError, ValidationError } from '@/lib/errors';
-import { docNumber, financialYear } from '@/lib/docNumber';
+import { financialYear } from '@/lib/docNumber';
 import { stateName } from '@/lib/gstin';
 import { istAt, nowIso } from '@/lib/time';
 import { getDb, newId, transact } from '@/store/db';
 import { activePlant, requireRole } from '@/store/session';
 import type { Party, PlantCode } from '@/types';
-import { ACCOUNTS_ROLES, getAccount, getVoucher, partyAccountId, postEntries, stdAccountId } from './service';
+import { ACCOUNTS_ROLES, getAccount, getVoucher, partyAccountId, postVoucher, stdAccountId } from './service';
 import { computeExpense, expenseEntries } from './expense.logic';
 import { needsApproval, submitForApproval } from './expense.approval.service';
 import type { CostAllocationInput, DirectExpense, ExpenseInputType, ExpenseLineInput, ExpenseParty, Voucher } from './types';
@@ -205,14 +205,8 @@ export function postExpense(id: string, opts: { approved?: boolean } = {}): Vouc
   const plant = v.plant;
   if (!opts.approved && needsApproval(plant, expense)) return submitForApproval(id, expense);
   const entries = entriesFor(plant, expense, v.narration);
-  return transact((db) => {
-    const no = docNumber.next(plant, 'DE', istAt(v.date, 12));
-    const at = nowIso();
-    postEntries({ plant, date: v.date, source: { type: 'DE', id, no }, entries });
-    const cur = db.vouchers[id];
-    cur.no = no;
-    cur.status = 'POSTED';
-    cur.postedAt = at;
+  return transact(() => {
+    const cur = postVoucher(id, { entries });
     cur.expense = expense;
     cur.lines = entries.map((e) => clean({ accountId: e.accountId, debit: e.debit ?? 0, credit: e.credit ?? 0 }));
     return cur;

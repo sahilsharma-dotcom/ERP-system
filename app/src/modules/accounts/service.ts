@@ -160,6 +160,8 @@ export interface EntryInput {
   debit?: number;
   credit?: number;
   narration?: string;
+  /** A reversing entry: the posting it reverses (written onto the posting, which is never edited afterwards). */
+  reverses?: string;
 }
 
 export interface PostEntriesInput {
@@ -200,14 +202,58 @@ export function postEntries(input: PostEntriesInput): Posting[] {
   const lines = validateEntries(plant, input.entries);
   const fy = financialYear(istAt(input.date, 12));
   return transact((db) =>
-    lines.map((l) => {
+    lines.map((l, i) => {
       const seq = (db.counters['seq:posting'] ?? 0) + 1;
       db.counters['seq:posting'] = seq;
-      const p: Posting = { id: `pst_${seq}`, plant, fy, date: input.date, accountId: l.accountId, debit: l.debit, credit: l.credit, narration: l.narration, source: { ...input.source }, seq };
+      const p: Posting = {
+        id: `pst_${seq}`, plant, fy, date: input.date, accountId: l.accountId, debit: l.debit, credit: l.credit, narration: l.narration,
+        source: { ...input.source }, seq, reverses: input.entries[i].reverses,
+      };
       db.postings[p.id] = clean(p);
       return p;
     }),
   );
+}
+
+/** Every posting of a source document (originals and reversals), in the order written. */
+export function postingsOf(source: Pick<SourceRef, 'type' | 'id'>): Posting[] {
+  return Object.values(getDb().postings ?? {})
+    .filter((p) => p.source.type === source.type && p.source.id === source.id)
+    .sort((a, b) => a.seq - b.seq);
+}
+
+/** True once a posting set exists for this source document. */
+export const hasPostings = (source: Pick<SourceRef, 'type' | 'id'>): boolean => postingsOf(source).length > 0;
+
+/**
+ * Write a reversing posting (debit and credit swapped, `reverses` set) for each posting of the source not reversed yet,
+ * under the same source, so its statement keeps both and nets to zero. Idempotent: nothing left to reverse writes nothing.
+ * Joins the caller's transaction.
+ */
+export function reversePostings(source: SourceRef, opts: { date: string; narration: string }): Posting[] {
+  const all = postingsOf(source);
+  const reversed = new Set(all.map((p) => p.reverses).filter((x): x is string => !!x));
+  const open = all.filter((p) => !p.reverses && !reversed.has(p.id));
+  if (!open.length) return [];
+  return postEntries({
+    plant: open[0].plant, date: opts.date, source,
+    entries: open.map((p) => ({ accountId: p.accountId, debit: p.credit, credit: p.debit, narration: opts.narration, reverses: p.id })),
+  });
+}
+
+/**
+ * Post a stored voucher: give it its number (unless it has one), mark it Posted and write its posting set
+ * (its lines unless `entries` are given). Joins the caller's transaction.
+ */
+export function postVoucher(id: string, opts: { entries?: EntryInput[]; at?: string } = {}): Voucher {
+  return transact((db) => {
+    const v = db.vouchers[id];
+    v.no ??= docNumber.next(v.plant, v.type, istAt(v.date, 12));
+    v.status = 'POSTED';
+    v.postedAt = opts.at ?? nowIso();
+    postEntries({ plant: v.plant, date: v.date, source: { type: v.type, id, no: v.no }, entries: opts.entries ?? v.lines });
+    return v;
+  });
 }
 
 // ───────────────────────────── Vouchers ─────────────────────────────
@@ -228,12 +274,10 @@ export function createJournal(input: JournalInput): Voucher {
   const lines = validateEntries(plant, input.lines, { requireActive: true });
   return transact((db) => {
     const id = newId('vch');
-    const no = docNumber.next(plant, 'JV', istAt(input.date, 12));
     const at = nowIso();
-    const v: Voucher = { id, plant, type: 'JV', no, date: input.date, status: 'POSTED', lines, narration: input.narration?.trim() || undefined, createdBy: role, createdAt: at, postedAt: at };
+    const v: Voucher = { id, plant, type: 'JV', date: input.date, status: 'OPEN', lines, narration: input.narration?.trim() || undefined, createdBy: role, createdAt: at };
     db.vouchers[id] = clean(v);
-    postEntries({ plant, date: v.date, source: { type: 'JV', id, no }, entries: lines.map((l) => ({ ...l, narration: l.narration ?? v.narration })) });
-    return db.vouchers[id];
+    return postVoucher(id, { at, entries: lines.map((l) => ({ ...l, narration: l.narration ?? v.narration })) });
   });
 }
 

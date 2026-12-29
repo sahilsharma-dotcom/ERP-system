@@ -5,15 +5,14 @@
  * adjusted against it; nothing is copied onto the invoice.
  */
 import { AppError, NotFoundError, ValidationError } from '@/lib/errors';
-import { docNumber } from '@/lib/docNumber';
 import { round2 } from '@/lib/gst';
-import { istAt, nowIso } from '@/lib/time';
+import { nowIso } from '@/lib/time';
 import { getDb, newId, transact } from '@/store/db';
 import { activePlant, requireRole } from '@/store/session';
 import { validatePayment } from '@/modules/procurement/logic';
 import type { Invoice, PaymentMode } from '@/types';
 import { paymentAccountId } from './purchase.postings';
-import { ACCOUNTS_ROLES, getAccount, partyAccountId, postEntries, validateEntries } from './service';
+import { ACCOUNTS_ROLES, getAccount, partyAccountId, postVoucher, validateEntries } from './service';
 import type { ReceiptAdjustment, ReceiptInfo, Voucher } from './types';
 import { paise } from '@/lib/money';
 
@@ -134,12 +133,9 @@ export function createReceipt(input: ReceiptInput): Voucher {
 
   return transact((db) => {
     const id = newId('vch');
-    const no = docNumber.next(plant, 'RV', istAt(input.date, 12));
     const at = nowIso();
-    const v: Voucher = { id, plant, type: 'RV', no, date: input.date, status: 'POSTED', lines, narration, createdBy: role, createdAt: at, postedAt: at, receipt };
-    db.vouchers[id] = v;
-    postEntries({ plant, date: v.date, source: { type: 'RV', id, no }, entries: lines });
-    return db.vouchers[id];
+    db.vouchers[id] = { id, plant, type: 'RV', date: input.date, status: 'OPEN', lines, narration, createdBy: role, createdAt: at, receipt };
+    return postVoucher(id, { at });
   });
 }
 

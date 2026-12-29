@@ -1,5 +1,5 @@
 // Voucher actions (Maharishi parity ticket 05): attachments, cancellation, Debit/Credit notes.
-// Kept out of types.ts (a shared hotspot) by augmenting the Voucher and Posting interfaces here.
+// Kept out of types.ts (a shared hotspot) by augmenting the Voucher interface here.
 import type { RoleCode } from '@/types';
 
 /** A scanned bill attached to a voucher. Only the file's name and size are recorded (no storage). */
@@ -25,9 +25,5 @@ declare module './types' {
   interface Voucher {
     attachments?: VoucherAttachment[];
     cancelled?: VoucherCancellation;
-  }
-  interface Posting {
-    /** Set on a reversing posting written by a cancellation: the posting it reverses. */
-    reverses?: string;
   }
 }

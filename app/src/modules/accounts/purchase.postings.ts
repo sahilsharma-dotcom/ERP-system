@@ -4,21 +4,14 @@
  * Every function joins the caller's transaction and is idempotent: a document that already has its
  * posting set is skipped, so a backfill seed can call them over existing bills safely.
  */
-import { docNumber } from '@/lib/docNumber';
-import { istAt } from '@/lib/time';
 import { getDb, newId, transact } from '@/store/db';
 import { currentRole } from '@/store/session';
 import type { PaymentMode, PlantCode, PurchaseBill, RoleCode } from '@/types';
-import { partyAccountId, postEntries, stdAccountId, validateEntries, type EntryInput } from './service';
+import { hasPostings, partyAccountId, postEntries, postVoucher, stdAccountId, validateEntries, type EntryInput } from './service';
 import type { Posting, Voucher } from './types';
 
 /** Source type of a bill's posting set: PB (supplier invoice) or SIV (self-invoice). */
 export const billSourceType = (b: PurchaseBill): 'PB' | 'SIV' => (b.kind === 'SELF_INVOICE' ? 'SIV' : 'PB');
-
-/** True once a posting set exists for this source document. */
-export function hasPostings(sourceType: string, sourceId: string): boolean {
-  return Object.values(getDb().postings ?? {}).some((p) => p.source.type === sourceType && p.source.id === sourceId);
-}
 
 /**
  * Post a Purchase bill.
@@ -29,7 +22,7 @@ export function postPurchaseBill(billId: string): Posting[] {
   const b = getDb().bills[billId];
   if (!b) return [];
   const type = billSourceType(b);
-  if (hasPostings(type, b.id)) return [];
+  if (hasPostings({ type, id: b.id })) return [];
   const ref = b.supplierInvoiceNo ? ` (dealer inv ${b.supplierInvoiceNo})` : '';
   const narration = `${type === 'SIV' ? 'Self-invoice' : 'Purchase bill'} ${b.billNo}${ref}`;
   const plant = b.plant;
@@ -86,14 +79,11 @@ export function postBillPayment(billId: string, index: number, opts: { createdBy
   ]);
   return transact((db) => {
     const id = newId('vch');
-    const no = docNumber.next(plant, 'PV', istAt(pay.date, 12));
-    const v: Voucher = {
-      id, plant, type: 'PV', no, date: pay.date, status: 'POSTED', lines, narration,
-      createdBy: opts.createdBy ?? currentRole(), createdAt: pay.at, postedAt: pay.at,
+    db.vouchers[id] = {
+      id, plant, type: 'PV', date: pay.date, status: 'OPEN', lines, narration,
+      createdBy: opts.createdBy ?? currentRole(), createdAt: pay.at,
       origin: { type: billSourceType(b), id: b.id, no: b.billNo, paymentIndex: index },
     };
-    db.vouchers[id] = v;
-    postEntries({ plant, date: v.date, source: { type: 'PV', id, no }, entries: lines });
-    return db.vouchers[id];
+    return postVoucher(id, { at: pay.at });
   });
 }
