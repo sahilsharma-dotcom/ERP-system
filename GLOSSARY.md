@@ -216,6 +216,9 @@ _Avoid_: Journal entry, adjustment
 A **Voucher** booking a vendor bill that isn't a stock purchase (hotel, freight, repairs): Bill From party, Debit A/c (the expense), Credit A/c (the party by default) and item lines with RCM Y/N and Input Y/N. Code DE. A party's Bill No can be booked once per financial year.
 _Avoid_: Expense entry, petty bill
 
+**Expense approval threshold**:
+A plant setting (default ₹25,000). A **Direct expense** whose net amount is above it goes to Pending approval and waits in the Plant Head's approvals inbox as an "Expense voucher" approval. Approving posts it, possibly at a modified rate. Rejecting returns it to Open with the reason. "Exps of Emp" names the employee whose expense it is, and "Aprov by Emp" names the employee who approved it.
+
 **Posting**:
 One debit or credit line in an **Account**, derived from a posted **Voucher** or other document and never edited. Every set of postings balances.
 _Avoid_: Ledger entry, line item
@@ -223,6 +226,14 @@ _Avoid_: Ledger entry, line item
 **Account statement**:
 An **Account**'s opening balance, each **Posting** with its document, running balance and closing balance for a date range, computed from postings.
 _Avoid_: Ledger report, party statement
+
+**Cost centre**:
+A line or department of one plant (Washing Line, Looms, Admin) that spend is charged to. Master data: deactivated, never deleted, and kept by **Fresh start**.
+_Avoid_: Department code, cost head
+
+**Cost allocation**:
+The split of a **Direct expense**'s taxable value across **Cost centres**, by amount or %, adding up exactly to the paisa. A voucher without one counts as Unallocated in the cost-centre summary.
+_Avoid_: Cost split, apportionment
 
 ## People and control
 

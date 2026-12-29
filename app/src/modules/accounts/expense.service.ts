@@ -12,7 +12,9 @@ import { activePlant, requireRole } from '@/store/session';
 import type { Party, PlantCode } from '@/types';
 import { ACCOUNTS_ROLES, getAccount, getVoucher, partyAccountId, postEntries, stdAccountId } from './service';
 import { computeExpense, expenseEntries } from './expense.logic';
-import type { DirectExpense, ExpenseInputType, ExpenseLineInput, ExpenseParty, Voucher } from './types';
+import { needsApproval, submitForApproval } from './expense.approval.service';
+import type { CostAllocationInput, DirectExpense, ExpenseInputType, ExpenseLineInput, ExpenseParty, Voucher } from './types';
+import { buildCostAllocation } from './costCentre.service';
 
 export class DuplicateBillError extends AppError {
   constructor(message: string, details?: unknown) {
@@ -81,6 +83,11 @@ export interface ExpenseInput {
   inputType: ExpenseInputType;
   lines: ExpenseLineInput[];
   narration?: string;
+  /** "Exps of Emp" / "Aprov by Emp" (ticket 03). */
+  expsOfEmp?: string;
+  aprovByEmp?: string;
+  /** Cost Allocation of the taxable value (ticket 04). No lines = Unallocated. */
+  costAllocation?: CostAllocationInput;
 }
 
 function activeAccount(id: string | undefined, field: string, label: string) {
@@ -130,6 +137,7 @@ function buildExpense(input: ExpenseInput, selfId?: string): DirectExpense {
   return clean({
     billNo, billDate: input.billDate, billFrom: expenseParty(party), shipFrom: shipFrom ? expenseParty(shipFrom) : undefined,
     debitAccountId: debit.id, creditAccountId: credit.id, inputType: input.inputType, lines: computed.map(clean), totals,
+    expsOfEmp: input.expsOfEmp?.trim() || undefined, aprovByEmp: input.aprovByEmp?.trim() || undefined,
   });
 }
 
@@ -165,6 +173,7 @@ export function saveExpense(input: ExpenseInput & { id?: string }): Voucher {
     if (existing.status !== 'OPEN') throw new InvalidTransitionError(`${existing.no ?? 'This voucher'} is ${existing.status.toLowerCase()} and can no longer be edited`);
   }
   const expense = buildExpense(input, input.id);
+  const costAllocation = buildCostAllocation(input.costAllocation, expense.totals.taxable);
   const plant = activePlant();
   const narration = input.narration?.trim() || undefined;
   const lines = entriesFor(plant, expense, narration).map((e) => clean({ accountId: e.accountId, debit: e.debit ?? 0, credit: e.credit ?? 0 }));
@@ -172,7 +181,7 @@ export function saveExpense(input: ExpenseInput & { id?: string }): Voucher {
     const id = input.id ?? newId('vch');
     const prev = db.vouchers[id];
     const v: Voucher = {
-      id, plant, type: 'DE', date: input.date, status: 'OPEN', lines, narration, expense,
+      id, plant, type: 'DE', date: input.date, status: 'OPEN', lines, narration, expense, costAllocation,
       createdBy: prev?.createdBy ?? role, createdAt: prev?.createdAt ?? nowIso(),
     };
     db.vouchers[id] = clean(v);
@@ -180,8 +189,12 @@ export function saveExpense(input: ExpenseInput & { id?: string }): Voucher {
   });
 }
 
-/** Post an Open Direct expense: rebuild its entries, give it a DE number and write balanced postings. */
-export function postExpense(id: string): Voucher {
+/**
+ * Post an Open Direct expense: rebuild its entries, give it a DE number and write balanced postings.
+ * Above the plant's approval threshold it goes to Pending approval instead (ticket 03), unless `approved`
+ * (the Expense voucher approval's own call, inside the approval transaction).
+ */
+export function postExpense(id: string, opts: { approved?: boolean } = {}): Voucher {
   requireRole(...ACCOUNTS_ROLES);
   const v = getVoucher(id);
   if (v.type !== 'DE' || !v.expense) throw new NotFoundError(`Direct expense ${id} not found`);
@@ -191,8 +204,10 @@ export function postExpense(id: string): Voucher {
   const expense = buildExpense({
     date: v.date, billNo: x.billNo, billDate: x.billDate, partyId: x.billFrom.partyId, shipFromPartyId: x.shipFrom?.partyId,
     debitAccountId: x.debitAccountId, creditAccountId: x.creditAccountId, inputType: x.inputType, lines: x.lines, narration: v.narration,
+    expsOfEmp: x.expsOfEmp, aprovByEmp: x.aprovByEmp,
   }, v.id);
   const plant = v.plant;
+  if (!opts.approved && needsApproval(plant, expense)) return submitForApproval(id, expense);
   const entries = entriesFor(plant, expense, v.narration);
   return transact((db) => {
     const no = docNumber.next(plant, 'DE', istAt(v.date, 12));

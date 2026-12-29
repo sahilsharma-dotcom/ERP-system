@@ -19,7 +19,11 @@ import { notify } from '@/lib/notify';
 import { today } from '@/lib/time';
 import { HEAD_LABELS } from '../components/bits';
 import { computeExpense } from '../expense.logic';
+import { CopyFromDialog } from '../components/CopyFromDialog';
+import type { ExpenseTemplate } from '../voucher.actions.service';
+import { CostAllocationPanel, allocationFromVoucher, allocationInput, emptyAllocation } from '../components/CostAllocation';
 import type { ExpenseInputType, ExpenseLineInput, Voucher } from '../types';
+import { PendingApprovalButton } from '../components/PendingApprovalList';
 
 const INPUT_TYPES: { value: ExpenseInputType; label: string }[] = [
   { value: 'GST_INPUT', label: 'GST Input' },
@@ -107,7 +111,10 @@ export function ExpenseVoucherPage() {
   const [creditId, setCreditId] = useState('');
   const [inputType, setInputType] = useState<ExpenseInputType>('GST_INPUT');
   const [narration, setNarration] = useState('');
+  const [expsOfEmp, setExpsOfEmp] = useState('');
+  const [aprovByEmp, setAprovByEmp] = useState('');
   const [lines, setLines] = useState<LineState[]>([blank()]);
+  const [allocation, setAllocation] = useState(emptyAllocation);
   const [vendorDialog, setVendorDialog] = useState<string | null>(null);
   const [err, setErr] = useState<string>();
   const [pending, setPending] = useState(false);
@@ -122,6 +129,8 @@ export function ExpenseVoucherPage() {
     setDate(x.date); setBillNo(e.billNo); setBillDate(e.billDate); setPartyId(e.billFrom.partyId); setShipFromId(e.shipFrom?.partyId ?? '');
     setDebitId(e.debitAccountId); setCreditId(e.creditAccountId); setInputType(e.inputType); setNarration(x.narration ?? '');
     setLines(e.lines.map(fromVoucher));
+    setExpsOfEmp(e.expsOfEmp ?? ''); setAprovByEmp(e.aprovByEmp ?? '');
+    setAllocation(allocationFromVoucher(x.costAllocation));
   }, [x, loadedId]);
 
   const party = useMemo(() => (parties.data ?? []).find((p) => p.id === partyId), [parties.data, partyId]);
@@ -148,6 +157,14 @@ export function ExpenseVoucherPage() {
     const d = debitId ? await api.accounts.expenseLineDefaults(debitId) : undefined;
     setLines((ls) => [...ls, blank(d)]);
   };
+  // Copy From (ticket 05): lines, accounts and narration of an earlier voucher; Bill No and dates stay as entered.
+  const [copyOpen, setCopyOpen] = useState(false);
+  const applyCopy = (t: ExpenseTemplate) => {
+    setShipFromId(t.shipFromPartyId ?? ''); setDebitId(t.debitAccountId); setCreditId(t.creditAccountId ?? api.accounts.partyAccountId(t.partyId));
+    setInputType(t.inputType); setNarration(t.narration ?? ''); setLines(t.lines.map(fromVoucher));
+    setExpsOfEmp(t.expsOfEmp ?? ''); setAprovByEmp(t.aprovByEmp ?? '');
+    setAllocation(t.costAllocation ? { mode: t.costAllocation.mode, lines: t.costAllocation.lines.map((l) => ({ costCentreId: l.costCentreId, value: String(l.value) })) } : emptyAllocation());
+  };
   const set = (i: number, patch: Partial<LineState>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   const submit = async (post: boolean) => {
@@ -156,11 +173,13 @@ export function ExpenseVoucherPage() {
     try {
       const v = await api.accounts.saveExpense({
         id: loadedId, date, billNo, billDate, partyId, shipFromPartyId: shipFromId || undefined, debitAccountId: debitId,
-        creditAccountId: creditId || undefined, inputType, narration, lines: lines.filter((l) => l.item || l.billQty || l.rate).map(toInput),
+        creditAccountId: creditId || undefined, inputType, narration, expsOfEmp, aprovByEmp, lines: lines.filter((l) => l.item || l.billQty || l.rate).map(toInput),
+        costAllocation: allocationInput(allocation),
       });
       if (post) {
         const p = await api.accounts.postExpense(v.id);
-        notify.success('Direct expense posted', p.no);
+        if (p.status === 'PENDING_APPROVAL') notify.info('Sent for Plant Head approval', 'Above the plant\'s approval threshold');
+        else notify.success('Direct expense posted', p.no);
       } else {
         notify.success('Saved as Open', `Bill ${v.expense?.billNo}`);
       }
@@ -181,7 +200,7 @@ export function ExpenseVoucherPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Accounts" title="Direct expense" subtitle="Vendor bills that aren't stock purchases: hotel, freight, repairs and similar spends."
-        breadcrumbs={[{ label: 'Vouchers', to: '/accounts/vouchers' }, { label: id ? 'Open voucher' : 'New direct expense' }]} />
+        breadcrumbs={[{ label: 'Vouchers', to: '/accounts/vouchers' }, { label: id ? 'Open voucher' : 'New direct expense' }]} actions={<PendingApprovalButton />} />
 
       <Card className="grid grid-cols-1 gap-4 p-4 md:grid-cols-4">
         <Field label="Doc No" htmlFor="de-docno"><Input id="de-docno" value="Auto (on posting)" readOnly disabled /></Field>
@@ -198,6 +217,7 @@ export function ExpenseVoucherPage() {
               footer={(q, close) => (
                 <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => { close(); setVendorDialog(q); }}><Plus /> Add service vendor</Button>
               )} />
+            <Button variant="soft" size="sm" className="self-start" disabled={!partyId} onClick={() => setCopyOpen(true)}>Copy From</Button>
           </div>
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-canvas/60 p-3">
             <div className="col-span-2"><Detail label="Address" value={billFrom.data?.address} testId="billfrom-address" /></div>
@@ -228,6 +248,7 @@ export function ExpenseVoucherPage() {
         <TabsList>
           <TabsTrigger value="items" count={lines.length}>Item Details</TabsTrigger>
           <TabsTrigger value="total">Item Total</TabsTrigger>
+          <TabsTrigger value="allocation">Cost Allocation</TabsTrigger>
         </TabsList>
         <TabsContent value="items" className="mt-3">
           <Card className="overflow-hidden">
@@ -311,7 +332,13 @@ export function ExpenseVoucherPage() {
             </dl>
           </Card>
         </TabsContent>
+        <TabsContent value="allocation" className="mt-3"><CostAllocationPanel value={allocation} onChange={setAllocation} taxable={t.taxable} /></TabsContent>
       </Tabs>
+
+      <Card className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
+        <Field label="Exps of Emp" htmlFor="de-expsofemp" hint="The employee whose expense this is"><Input id="de-expsofemp" value={expsOfEmp} onChange={(e) => setExpsOfEmp(e.target.value)} /></Field>
+        <Field label="Aprov by Emp" htmlFor="de-aprovbyemp" hint="The employee who approved it"><Input id="de-aprovbyemp" value={aprovByEmp} onChange={(e) => setAprovByEmp(e.target.value)} /></Field>
+      </Card>
 
       <Card className="p-4">
         <Field label="Narration" htmlFor="de-narration"><Textarea id="de-narration" rows={1} value={narration} onChange={(e) => setNarration(e.target.value)} /></Field>
@@ -324,6 +351,7 @@ export function ExpenseVoucherPage() {
         <Button onClick={() => void submit(true)} disabled={pending}>Post voucher</Button>
       </div>
 
+      <CopyFromDialog open={copyOpen} onOpenChange={setCopyOpen} partyId={partyId} partyName={party?.name} onPick={applyCopy} />
       <AddVendorDialog open={vendorDialog !== null} onOpenChange={(o) => !o && setVendorDialog(null)} initialName={vendorDialog ?? ''} onAdded={pickParty} />
     </div>
   );
