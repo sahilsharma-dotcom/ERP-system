@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/misc';
 import { formatDate, formatNumber } from '@/lib/format';
 import { amt, VOUCHER_TYPE_LABELS } from '../components/bits';
 import { SOURCE_LINKS } from '../service';
+import { ReceiptDetails } from '../components/ReceiptDetails';
 import type { Voucher } from '../types';
 import { PaymentAdjustments } from '../components/PaymentAdjustments';
 import { ExpenseDetail } from '../components/ExpenseDetail';
@@ -84,6 +85,7 @@ export function VoucherViewPage() {
       {x.narration && <Card className="p-4 text-[14px] text-ink-2">{x.narration}</Card>}
       {x.origin && <OriginLine origin={x.origin} />}
       {x.payment && <PaymentAdjustments payment={x.payment} partyName={names.get(`party:${x.payment.partyId}`)} />}
+      {x.receipt && <ReceiptDetails receipt={x.receipt} />}
       {x.type === 'DE' && <ExpenseDetail v={x} />}
       <RecurringBar v={x} />
       <Card className="overflow-hidden">

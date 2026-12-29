@@ -5,4 +5,4 @@
  * and the test setup.
  */
 import '@/data/base';
-import.meta.glob(['../modules/**/register.ts', '../modules/**/register.tsx', '../modules/**/register.*.ts', '../modules/**/register.*.tsx'], { eager: true });
+import.meta.glob(['../modules/**/register.ts', '../modules/**/register.tsx', '../modules/**/register.*.ts', '../modules/**/register.*.tsx', '!../modules/**/__tests__/**'], { eager: true });

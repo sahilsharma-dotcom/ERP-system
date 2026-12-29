@@ -43,6 +43,8 @@ export const STANDARD_ACCOUNTS = {
   PURCHASES: { name: 'Purchases', head: 'EXPENSES' },
   SALES: { name: 'Sales', head: 'INCOME' },
   SCRAP_SALES: { name: 'Scrap Sales', head: 'INCOME' },
+  /** Invoice round-off to the rupee (ticket 07). */
+  ROUND_OFF: { name: 'Round Off', head: 'EXPENSES' },
 } as const satisfies Record<string, { name: string; head: AccountHead }>;
 export type StandardAccount = keyof typeof STANDARD_ACCOUNTS;
 

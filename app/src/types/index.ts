@@ -681,6 +681,9 @@ export interface Invoice {
   scrapSaleId?: string;
   status: 'ACTIVE' | 'CANCELLED';
   createdAt: string;
+  /** Set when the invoice is cancelled (ticket 07). */
+  cancelledAt?: string;
+  cancelReason?: string;
 }
 
 export interface ScrapSale {

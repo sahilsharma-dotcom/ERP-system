@@ -62,6 +62,8 @@ export interface Voucher {
   origin?: SourceRef & { paymentIndex?: number };
   /** Set on Payment vouchers entered against a party (ticket 08): mode, reference and bill adjustments. */
   payment?: PaymentDetail;
+  /** Receipt voucher details: party, mode and the invoices it is adjusted against (ticket 07). */
+  receipt?: ReceiptInfo;
   /** Set on DE vouchers (ticket 02). */
   expense?: DirectExpense;
   /** Cost Allocation of the taxable value across cost centres (ticket 04). Absent = Unallocated. */
@@ -141,6 +143,24 @@ export interface PaymentDetail {
   amount: number;
   adjustments: PaymentAdjustment[];
   /** amount − adjustments: stays on the party's account as an advance. */
+  onAccount: number;
+}
+
+/** One invoice a Receipt voucher is adjusted against (ticket 07). */
+export interface ReceiptAdjustment {
+  invoiceId: string;
+  invoiceNo: string;
+  amount: number;
+}
+
+/** What a Receipt voucher records beyond its lines: who paid, how, and what it settles. */
+export interface ReceiptInfo {
+  partyId: string;
+  mode: PaymentMode;
+  /** UTR / cheque no. Required unless cash. */
+  reference?: string;
+  adjustments: ReceiptAdjustment[];
+  /** The part of the receipt not adjusted against any invoice. */
   onAccount: number;
 }
 

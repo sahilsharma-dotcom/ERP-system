@@ -31,7 +31,7 @@ registerRoute({ id: 'sales.dispatchNew', path: '/sales/dispatches/new', element:
 registerRoute({ id: 'sales.dispatch', path: '/sales/dispatches/:id', element: DispatchPage, roles: [...DISPATCH, 'GS'], title: 'Dispatch note' });
 registerRoute({ id: 'sales.invoices', path: '/sales/invoices', element: InvoicesPage, roles: [...SALES], title: 'Invoices' });
 registerRoute({ id: 'sales.invoicePrint', path: '/sales/invoices/:id/print', element: InvoicePrintPage, roles: [...SALES, 'SK', 'GS'], title: 'Invoice (print)', bare: true });
-registerRoute({ id: 'sales.invoice', path: '/sales/invoices/:id', element: InvoicePage, roles: [...SALES, 'SK'], title: 'Invoice' });
+registerRoute({ id: 'sales.invoice', path: '/sales/invoices/:id', element: InvoicePage, roles: [...SALES, 'SK', 'AC'], title: 'Invoice' });
 registerRoute({ id: 'sales.scrapSales', path: '/sales/scrap-sales', element: ScrapSalesPage, roles: [...SCRAP], title: 'Scrap sales' });
 registerRoute({ id: 'sales.scrapSale', path: '/sales/scrap-sales/:id', element: ScrapSalePage, roles: [...SCRAP, 'GS'], title: 'Scrap sale' });
 
