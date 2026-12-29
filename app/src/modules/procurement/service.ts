@@ -21,7 +21,7 @@ import {
   AlreadyBilledError, AlreadyPendingError, OverpaymentError, ReceiptLockedError, TareNotLessThanGrossError, VehicleAlreadyInsideError,
 } from './errors';
 import { assertTransition, canRework, isLocked } from './logic.status';
-import { assertBillPayable } from './paymentHold';
+import { assertBillPayable, billHoldState, type BillHoldState } from './paymentHold';
 import {
   SCRAP_GRADES, acceptedKg, defaultDeduction, deviationPct, duesBucket, isRateAboveThreshold, isStuck, lineAmount, sortingVariance, toPct,
   totalAccepted, validatePayment, validateRate, validateWeight, weightedAverage, type DuesBucket,
@@ -778,6 +778,13 @@ export function getGrn(id: string) {
   if (!grn || grn.plant !== activePlant()) throw new NotFoundError(`GRN ${id} not found`);
   const r = grn.scrapReceiptId ? db.scrapReceipts[grn.scrapReceiptId] : undefined;
   return { grn, po: db.purchaseOrders[grn.poId], dealer: db.parties[grn.supplierId], receipt: withWeights(r, db), zoneName: db.zones[grn.zoneId]?.name ?? grn.zoneId, gradeNames: Object.fromEntries(SCRAP_GRADES.map((g) => [g, gradeName(g)])) };
+}
+
+/** Ticket 17: payment-hold state of an active-plant bill (from its latest PAYMENT_HOLD approval). */
+export function billPaymentHold(billId: string): BillHoldState {
+  const b = getDb().bills[billId];
+  if (!b || b.plant !== activePlant()) throw new NotFoundError(`Bill ${billId} not found`);
+  return billHoldState(billId);
 }
 
 export function getBill(id: string) {
