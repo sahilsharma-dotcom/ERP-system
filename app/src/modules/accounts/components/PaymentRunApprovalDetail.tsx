@@ -31,7 +31,7 @@ export function PaymentRunApprovalDetail({ item }: { item: ApprovalItem }) {
             </tr>,
             ...g.bills.map((b) => (
               <tr key={`${g.partyId}:${b.id}`} className="border-b border-line/70">
-                <td className="py-1.5 pl-4"><Link to={`/procurement/bills/${b.id}`} className="num text-brand hover:underline">{b.no}</Link></td>
+                <td className="py-1.5 pl-4"><Link to={b.type === 'DE' ? `/accounts/expense/${b.id}` : `/procurement/bills/${b.id}`} className="num text-brand hover:underline">{b.no}</Link></td>
                 <td className="py-1.5">{formatDate(b.dueDate)}</td>
                 <td className="num py-1.5 text-right">{formatNumber(b.amount, 2)}</td>
               </tr>

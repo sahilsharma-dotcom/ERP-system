@@ -180,7 +180,7 @@ describe('MP-21 Morning summary', () => {
       'Good morning. Summary for PLX, 2026-12-24:',
       'Trucks on 23-Dec-2026: 3 trucks weighed, 26.50 MT net',
       'Expenses booked: 1 expense voucher booked, ₹3,360.00',
-      'Payments due today: 1 bill, ₹3,34,875.00',
+      'Payments due today: 1 bill, ₹3,34,875.00; 1 bill overdue, ₹3,360.00', // the posted expense, due on its bill date (22-Dec)
       'Approvals: 1 approval waiting',
     ].join('\n'));
 
@@ -271,5 +271,26 @@ describe('MP-RV Payment holds vs dues', () => {
     expect(items[0].detail).toContain('Bill rate is above the PO');
     asRole('WB');
     expect(await groupOf('holds')).toBeUndefined();
+  });
+});
+
+describe('MP-RV Direct expense vouchers as payables', () => {
+  it('TC-MPRV-10 a posted Direct expense still owed is a payment due (on its bill date): task, alert and morning summary', async () => {
+    const v = await hotelExpense({ billDate: '2026-12-24' }); // ₹3,360 owed to the hotel, due 24-Dec
+    await api.accounts.postExpense(v.id);
+    const g = await groupOf('payments');
+    expect(g?.items).toEqual([expect.objectContaining({ id: v.id, link: `/accounts/expense/${v.id}`, tone: 'warn' })]);
+    expect(g!.items[0].detail).toContain('Due tomorrow');
+    expect(g!.items[0].detail).toContain('₹3,360.00');
+
+    await api.automations.run(at('2026-12-24T09:00:00'));
+    expect(await paymentAlerts()).toEqual([expect.objectContaining({ key: `paymentDue:${v.id}:soon`, subjectId: v.id })]);
+    asRole('PH');
+    expect(await api.tasks.morningSummary()).toMatchObject({ dueTodayCount: 1, dueTodayAmount: 3360 });
+
+    // Paid in full: no longer due.
+    asRole('AC');
+    await api.accounts.createPayment({ partyId: hotelAccounts!.partyId, date: '2026-12-24', mode: 'CASH', amount: 3360, adjustments: [{ type: 'DE', id: v.id, amount: 3360 }] });
+    expect(await groupOf('payments')).toBeUndefined();
   });
 });

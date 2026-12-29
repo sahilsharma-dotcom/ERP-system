@@ -46,23 +46,42 @@ const billItem = (b: PurchaseBill): OpenItem => ({
   total: b.total, adjusted: billPaid(b), outstanding: billBalance(b),
 });
 
+/** A posted DE voucher as an item owed to `partyId`, or undefined when it owes the party nothing. */
+function expenseItem(v: Voucher, partyId: string): OpenItem | undefined {
+  const total = expenseOwed(v, partyAccountId(partyId));
+  if (total <= 0) return undefined;
+  const adjusted = expenseAdjusted(v.id);
+  // A DE has no due date of its own: it is due on its bill date.
+  const item: OpenItem = {
+    type: 'DE', id: v.id, no: v.no ?? v.id, date: v.date, dueDate: v.expense?.billDate ?? v.date, billRef: v.expense?.billNo,
+    total, adjusted, outstanding: round2(total - adjusted),
+  };
+  if (item.billRef === undefined) delete item.billRef;
+  return item;
+}
+
+const postedExpenses = (plant: string): Voucher[] =>
+  Object.values(getDb().vouchers ?? {}).filter((v) => v.plant === plant && v.type === 'DE' && v.status === 'POSTED');
+
 /** All bills and DE vouchers of a party at the active plant, open or not. */
 function partyItems(partyId: string): OpenItem[] {
   const db = getDb();
   const plant = activePlant();
-  const acc = partyAccountId(partyId);
   const bills = Object.values(db.bills ?? {}).filter((b) => b.plant === plant && b.supplierId === partyId).map(billItem);
-  const des = Object.values(db.vouchers ?? {})
-    .filter((v) => v.plant === plant && v.type === 'DE' && v.status === 'POSTED')
-    .map((v): OpenItem | undefined => {
-      const total = expenseOwed(v, acc);
-      if (total <= 0) return undefined;
-      const adjusted = expenseAdjusted(v.id);
-      const billRef = v.expense?.billNo;
-      return { type: 'DE', id: v.id, no: v.no ?? v.id, date: v.date, billRef, total, adjusted, outstanding: round2(total - adjusted) };
-    })
-    .filter((x): x is OpenItem => !!x);
+  const des = postedExpenses(plant).map((v) => expenseItem(v, partyId)).filter((x): x is OpenItem => !!x);
   return [...des, ...bills].map((x) => (x.billRef === undefined ? (delete x.billRef, x) : x));
+}
+
+/**
+ * Posted Direct expense vouchers of a plant with something still owed to their party (the `openItems` rule), each
+ * with its party. Payables alongside Purchase bills: the payment run and the payment-due tasks list them.
+ */
+export function openExpenses(plant: string): (OpenItem & { partyId: string })[] {
+  return postedExpenses(plant).flatMap((v) => {
+    const partyId = v.expense?.billFrom.partyId;
+    const item = partyId ? expenseItem(v, partyId) : undefined;
+    return item && item.outstanding > 0.001 ? [{ ...item, partyId: partyId! }] : [];
+  });
 }
 
 /** Open bills and expense vouchers of a party, oldest first, with outstanding amounts. */

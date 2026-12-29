@@ -179,3 +179,38 @@ describe('MP-RV Cancelling a payment-run voucher', () => {
     expect(view.parties.find((p) => p.partyId === 'D-02')!.bills.map((x) => [x.billId, x.outstanding])).toEqual([[a.id, PB_TOTAL], [b.id, PB_TOTAL]]);
   });
 });
+
+describe('MP-RV Direct expense vouchers in the payment run', () => {
+  /** A posted DE owed to D-02: ₹10,000 + 18% = ₹11,800, bill dated `billDate` (its due date). */
+  async function postedExpense(billDate: string, billNo = 'HV/101') {
+    asRole('AC');
+    const acc = (await api.accounts.list({ q: 'Repairs' }))[0] ?? (await api.accounts.create({ name: 'Repairs & Maintenance', head: 'EXPENSES' }));
+    const open = await api.accounts.saveExpense({
+      date: '2026-12-20', billNo, billDate, partyId: 'D-02', debitAccountId: acc.id, inputType: 'GST_INPUT',
+      lines: [{ item: 'Pump repair', hsnSac: '998719', billQty: 1, rate: 10000, gstRate: 18, rcm: false, input: true }],
+    });
+    return api.accounts.postExpense(open.id);
+  }
+
+  it('TC-MPRV-09 a posted Direct expense with an open balance is a payment-run candidate, due on its bill date', async () => {
+    const a = await billFor('D-02', '2026-12-10');
+    const de = await postedExpense('2026-12-18');
+    await postedExpense('2026-12-22', 'HV/102'); // due after the picked date
+    asRole('AC');
+    const view = await api.accounts.paymentRunCandidates('2026-12-21');
+    const d02 = view.parties.find((p) => p.partyId === 'D-02')!;
+    expect(d02.bills.map((x) => [x.type, x.billId])).toEqual([['PB', a.id], ['DE', de.id]]);
+    expect(d02.bills[1]).toMatchObject({ no: de.no, billRef: 'HV/101', dueDate: '2026-12-18', total: 11800, outstanding: 11800, held: false, drafted: false });
+    expect(d02.payable).toBe(PB_TOTAL + 11800);
+
+    asRole('PH');
+    await api.accounts.setPaymentRunThreshold(2000000);
+    asRole('AC');
+    const run = await api.accounts.createPaymentRun({ dueBy: '2026-12-21', date: '2026-12-23', mode: 'NEFT', billIds: [de.id] });
+    expect((await api.accounts.paymentRunCandidates('2026-12-21')).parties[0].bills.find((x) => x.billId === de.id)).toMatchObject({ drafted: true });
+    await api.accounts.postPaymentRun(run.id);
+    expect(await api.accounts.openItems('D-02')).toEqual(expect.not.arrayContaining([expect.objectContaining({ id: de.id })]));
+    const after = await api.accounts.paymentRunCandidates('2026-12-21');
+    expect(after.parties.flatMap((p) => p.bills.map((x) => x.billId))).toEqual([a.id]);
+  });
+});

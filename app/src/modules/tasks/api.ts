@@ -3,7 +3,7 @@ import { apiCall } from '@/api/client';
 import { now as clockNow } from '@/lib/time';
 import * as svc from './service';
 
-export type { DueBill } from './service';
+export type { DuePayable, Payable } from './service';
 
 export const tasksApi = {
   /** The current role's tasks, grouped (vouchers, approvals waiting, payments due, holds, open weigh slips). */

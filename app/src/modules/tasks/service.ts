@@ -10,6 +10,7 @@ import { getDb, transact } from '@/store/db';
 import { activePlant, currentRole } from '@/store/session';
 import { pendingForPlant } from '@/modules/approvals/service';
 import { listVouchers } from '@/modules/accounts/service';
+import { openExpenses } from '@/modules/accounts/payment.service';
 import { billBalance } from '@/modules/procurement/service';
 import { billHoldState, isBillOnHold } from '@/modules/procurement/paymentHold';
 import { openSlips } from '@/modules/weighbridge/service';
@@ -29,12 +30,20 @@ export const DEFAULT_DAYS_AHEAD = 3;
 export const daysAhead = (plant: PlantCode): number =>
   getAutomationRule(PAYMENT_DUE_RULE) ? ruleSetting(PAYMENT_DUE_RULE, 'daysAhead', plant) : DEFAULT_DAYS_AHEAD;
 
-// ───────────── bills due ─────────────
+// ───────────── payables due ─────────────
 
-export interface DueBill {
-  bill: PurchaseBill;
-  dealerName: string;
+/** Something the plant owes: an unpaid Purchase bill or a posted Direct expense voucher with an open balance. */
+export interface Payable {
+  id: string;
+  kind: 'BILL' | 'DE';
+  no: string;
+  partyName: string;
+  dueDate: string;
   balance: number;
+  link: string;
+}
+
+export interface DuePayable extends Payable {
   bucket: PaymentDueBucket;
 }
 
@@ -44,17 +53,30 @@ const openBills = (plant: PlantCode): PurchaseBill[] =>
 /** Unpaid bills that can be paid: a bill on payment hold (pending, or its difference rejected) is not due. */
 const unpaidBills = (plant: PlantCode): PurchaseBill[] => openBills(plant).filter((b) => !isBillOnHold(b.id));
 
-/** Unpaid bills of the plant that are overdue or due within `ahead` days of `today`, soonest first. */
-export function dueBills(plant: PlantCode, today: string, ahead: number): DueBill[] {
+export const billLink = (id: string) => `/procurement/bills/${id}`;
+const expenseLink = (id: string) => `/accounts/expense/${id}`;
+
+/** Everything the plant can pay now: unpaid bills not on payment hold, and Direct expenses still owed (due on their bill date). */
+function payables(plant: PlantCode): Payable[] {
   const parties = getDb().parties;
-  return unpaidBills(plant)
-    .map((bill) => ({ bill, bucket: paymentDueBucket(bill.dueDate, today, ahead) }))
-    .filter((x): x is { bill: PurchaseBill; bucket: PaymentDueBucket } => x.bucket !== null)
-    .map(({ bill, bucket }) => ({ bill, bucket, balance: billBalance(bill), dealerName: parties[bill.supplierId]?.name ?? bill.supplierId }))
-    .sort((a, b) => a.bill.dueDate.localeCompare(b.bill.dueDate) || a.bill.billNo.localeCompare(b.bill.billNo));
+  const name = (id: string) => parties[id]?.name ?? id;
+  return [
+    ...unpaidBills(plant).map((b): Payable => ({
+      id: b.id, kind: 'BILL', no: b.billNo, partyName: name(b.supplierId), dueDate: b.dueDate, balance: billBalance(b), link: billLink(b.id),
+    })),
+    ...openExpenses(plant).map((x): Payable => ({
+      id: x.id, kind: 'DE', no: x.no, partyName: name(x.partyId), dueDate: x.dueDate!, balance: x.outstanding, link: expenseLink(x.id),
+    })),
+  ];
 }
 
-export const billLink = (id: string) => `/procurement/bills/${id}`;
+/** Payables of the plant that are overdue or due within `ahead` days of `today`, soonest first. */
+export function duePayables(plant: PlantCode, today: string, ahead: number): DuePayable[] {
+  return payables(plant)
+    .map((p) => ({ ...p, bucket: paymentDueBucket(p.dueDate, today, ahead) }))
+    .filter((x): x is DuePayable => x.bucket !== null)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.no.localeCompare(b.no));
+}
 
 // ───────────── My Next Tasks ─────────────
 
@@ -111,10 +133,10 @@ function blockedBillTasks(plant: PlantCode, role: RoleCode): NextTask[] {
 }
 
 function paymentTasks(plant: PlantCode, today: string): NextTask[] {
-  return dueBills(plant, today, daysAhead(plant)).map((d) => ({
-    id: d.bill.id, title: `${d.bill.billNo} · ${d.dealerName}`,
-    detail: `${dueText(d.bill.dueDate, today)} · ${formatINR(d.balance)} to pay`,
-    link: billLink(d.bill.id), tone: d.bucket === 'OVERDUE' ? 'bad' : 'warn', at: d.bill.dueDate,
+  return duePayables(plant, today, daysAhead(plant)).map((d) => ({
+    id: d.id, title: `${d.no} · ${d.partyName}`,
+    detail: `${dueText(d.dueDate, today)} · ${formatINR(d.balance)} to pay`,
+    link: d.link, tone: d.bucket === 'OVERDUE' ? 'bad' : 'warn', at: d.dueDate,
   }));
 }
 
@@ -156,10 +178,10 @@ export function buildMorningSummary(plant: PlantCode, at: Date): MorningSummary 
   const yesterday = addDays(date, -1);
   const slips = Object.values(db.weighSlips ?? {}).filter((s) => s.plant === plant && s.status === 'COMPLETE' && s.date === yesterday);
   const expenses = Object.values(db.vouchers ?? {}).filter((v) => v.plant === plant && v.type === 'DE' && v.status === 'POSTED' && v.date === yesterday);
-  const unpaid = unpaidBills(plant);
-  const dueToday = unpaid.filter((b) => b.dueDate === date);
-  const overdue = unpaid.filter((b) => b.dueDate < date);
-  const amount = (bs: PurchaseBill[]) => round2(bs.reduce((s, b) => s + billBalance(b), 0));
+  const unpaid = payables(plant);
+  const dueToday = unpaid.filter((p) => p.dueDate === date);
+  const overdue = unpaid.filter((p) => p.dueDate < date);
+  const amount = (ps: Payable[]) => round2(ps.reduce((s, p) => s + p.balance, 0));
   const base = {
     plant, date, yesterday, generatedAt: at.toISOString(),
     trucks: slips.length, netKg: slips.reduce((s, x) => s + (x.net ?? 0), 0),

@@ -6,30 +6,30 @@ import { istDate, istMinutes } from '@/lib/time';
 import type { AutomationRule } from '@/modules/automations/rule.registry';
 import { dueText, summaryBody } from './logic';
 import {
-  billLink, buildMorningSummary, DEFAULT_DAYS_AHEAD, dueBills, MORNING_SUMMARY_RULE, PAYMENT_DUE_RULE, saveMorningSummary,
+  buildMorningSummary, DEFAULT_DAYS_AHEAD, duePayables, MORNING_SUMMARY_RULE, PAYMENT_DUE_RULE, saveMorningSummary,
 } from './service';
 
-/** One alert per bill per bucket: `paymentDue:<bill>:soon`, then `paymentDue:<bill>:overdue`. */
+/** One alert per payable (bill or Direct expense) per bucket: `paymentDue:<id>:soon`, then `paymentDue:<id>:overdue`. */
 export const paymentDueRule: AutomationRule = {
   id: PAYMENT_DUE_RULE,
   title: 'Payment due alerts',
-  description: 'Tells the Accountant about unpaid bills due in the next few days, and again once a bill is overdue.',
+  description: 'Tells the Accountant about unpaid bills and expense vouchers due in the next few days, and again once one is overdue.',
   settings: [{ key: 'daysAhead', label: 'Alert before due date', unit: 'days', default: DEFAULT_DAYS_AHEAD, min: 0 }],
   trigger: {
     kind: 'schedule',
     describe: 'Every sweep',
     run(ctx) {
       const today = istDate(ctx.now);
-      for (const d of dueBills(ctx.plant, today, ctx.setting('daysAhead'))) {
+      for (const d of duePayables(ctx.plant, today, ctx.setting('daysAhead'))) {
         const overdue = d.bucket === 'OVERDUE';
-        const when = dueText(d.bill.dueDate, today);
+        const when = dueText(d.dueDate, today);
         ctx.fire({
-          key: `paymentDue:${d.bill.id}:${overdue ? 'overdue' : 'soon'}`,
-          message: `Alerted the Accountant: ${d.bill.billNo} for ${d.dealerName} ${when.toLowerCase()}`,
-          subjectType: 'BILL', subjectId: d.bill.id, subjectNo: d.bill.billNo,
+          key: `paymentDue:${d.id}:${overdue ? 'overdue' : 'soon'}`,
+          message: `Alerted the Accountant: ${d.no} for ${d.partyName} ${when.toLowerCase()}`,
+          subjectType: d.kind === 'DE' ? 'VOUCHER' : 'BILL', subjectId: d.id, subjectNo: d.no,
           notify: {
-            to: 'AC', title: overdue ? 'Payment overdue' : 'Payment due soon', link: billLink(d.bill.id),
-            body: `${d.bill.billNo} · ${d.dealerName}: ${formatINR(d.balance)} ${when.toLowerCase()}.`,
+            to: 'AC', title: overdue ? 'Payment overdue' : 'Payment due soon', link: d.link,
+            body: `${d.no} · ${d.partyName}: ${formatINR(d.balance)} ${when.toLowerCase()}.`,
           },
         });
       }

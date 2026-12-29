@@ -121,7 +121,7 @@ export function PaymentRunPage() {
                           onChange={(e) => setTicked((t) => ({ ...t, [b.billId]: e.target.checked }))} />
                       </td>
                       <td className="px-2 py-2">
-                        <Link to={`/procurement/bills/${b.billId}`} className="num font-medium text-brand hover:underline">{b.no}</Link>
+                        <Link to={b.type === 'DE' ? `/accounts/expense/${b.billId}` : `/procurement/bills/${b.billId}`} className="num font-medium text-brand hover:underline">{b.no}</Link>
                         {b.held && <Badge tone="warn" className="ml-2"><PauseCircle className="size-3" /> {b.holdStatus === 'REJECTED' ? 'Difference rejected' : 'On payment hold'}</Badge>}
                         {b.drafted && <Badge tone="info" className="ml-2">In a draft voucher</Badge>}
                       </td>

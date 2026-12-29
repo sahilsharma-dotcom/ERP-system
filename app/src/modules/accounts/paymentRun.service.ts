@@ -18,7 +18,7 @@ import { assertBillPayable, billHoldState } from '@/modules/procurement/paymentH
 import type { ApprovalItem, ApprovalStatus, PaymentMode, PlantCode, PlantSettings } from '@/types';
 import { billSourceType } from './purchase.postings';
 import { ACCOUNTS_ROLES } from './service';
-import { createPayment, postPayment } from './payment.service';
+import { createPayment, openExpenses, postPayment } from './payment.service';
 import type { PayableType, Voucher } from './types';
 import type { PaymentRun, PaymentRunParty } from './paymentRun.types';
 
@@ -79,17 +79,20 @@ export interface RunCandidates {
   threshold: number;
 }
 
-/** Bills already adjusted by an unposted Payment voucher at the plant. */
+/** Bills and DE vouchers already adjusted by an unposted Payment voucher at the plant. */
 function draftedBillIds(plant: PlantCode): Set<string> {
   const ids = new Set<string>();
   for (const v of Object.values(getDb().vouchers ?? {})) {
     if (v.plant !== plant || v.type !== 'PV' || !v.payment || (v.status !== 'OPEN' && v.status !== 'PENDING_APPROVAL')) continue;
-    for (const a of v.payment.adjustments) if (a.type !== 'DE') ids.add(a.id);
+    for (const a of v.payment.adjustments) ids.add(a.id);
   }
   return ids;
 }
 
-/** Every unpaid bill due on or before `dueBy`, grouped by party (by name), oldest due first. */
+/**
+ * Every unpaid bill, and every posted Direct expense with an open balance (due on its bill date), due on or before
+ * `dueBy`, grouped by party (by name), oldest due first.
+ */
 export function paymentRunCandidates(dueBy: string): RunCandidates {
   requireRole(...ACCOUNTS_ROLES);
   if (!dueBy || !DATE_RE.test(dueBy)) throw new ValidationError('Pick a due date', { field: 'dueBy' });
@@ -97,6 +100,11 @@ export function paymentRunCandidates(dueBy: string): RunCandidates {
   const plant = activePlant();
   const drafted = draftedBillIds(plant);
   const groups = new Map<string, RunPartyGroup>();
+  const add = (partyId: string, row: RunBill) => {
+    let g = groups.get(partyId);
+    if (!g) groups.set(partyId, (g = { partyId, partyName: db.parties[partyId]?.name ?? partyId, bills: [], payable: 0 }));
+    g.bills.push(row);
+  };
   for (const b of Object.values(db.bills ?? {})) {
     if (b.plant !== plant || b.dueDate > dueBy) continue;
     const outstanding = billBalance(b);
@@ -108,9 +116,16 @@ export function paymentRunCandidates(dueBy: string): RunCandidates {
     };
     if (row.billRef === undefined) delete row.billRef;
     if (row.holdStatus === undefined) delete row.holdStatus;
-    let g = groups.get(b.supplierId);
-    if (!g) groups.set(b.supplierId, (g = { partyId: b.supplierId, partyName: db.parties[b.supplierId]?.name ?? b.supplierId, bills: [], payable: 0 }));
-    g.bills.push(row);
+    add(b.supplierId, row);
+  }
+  for (const x of openExpenses(plant)) {
+    if (x.dueDate! > dueBy) continue;
+    const row: RunBill = {
+      type: 'DE', billId: x.id, no: x.no, billRef: x.billRef, date: x.date, dueDate: x.dueDate!, total: x.total, outstanding: x.outstanding,
+      held: false, drafted: drafted.has(x.id),
+    };
+    if (row.billRef === undefined) delete row.billRef;
+    add(x.partyId, row);
   }
   const parties = [...groups.values()].sort((a, b) => a.partyName.localeCompare(b.partyName) || a.partyId.localeCompare(b.partyId));
   for (const g of parties) {
