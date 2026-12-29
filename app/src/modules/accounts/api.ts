@@ -11,6 +11,7 @@ import { costCentreApi } from './costCentre.api';
 import { registersApi } from './registers.api';
 import { recurringApi } from './recurring.api';
 import { smartDefaultsApi } from './smartDefaults.api';
+import { gstChecklistApi } from './gstChecklist.api';
 
 export const accountsApi = {
   /** The eight account heads in chart order. */
@@ -38,4 +39,5 @@ export const accountsApi = {
   ...registersApi,
   ...recurringApi,
   ...smartDefaultsApi,
+  ...gstChecklistApi,
 };
