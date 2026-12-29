@@ -158,3 +158,24 @@ describe('MP-17 Payment run', () => {
     expect(await api.accounts.paymentRunThreshold()).toBe(250000);
   });
 });
+
+describe('MP-RV Cancelling a payment-run voucher', () => {
+  it('TC-MPRV-06 cancelling a posted payment-run voucher reverses its bill payments, so the bills are due again', async () => {
+    const a = await billFor('D-02', '2026-12-10');
+    const b = await billFor('D-02', '2026-12-12');
+    asRole('PH');
+    await api.accounts.setPaymentRunThreshold(2000000);
+    asRole('AC');
+    const run = await api.accounts.createPaymentRun({ dueBy: '2026-12-21', date: '2026-12-23', mode: 'NEFT', billIds: [a.id, b.id] });
+    await api.accounts.postPaymentRun(run.id);
+    const [pv] = await api.accounts.vouchers({ type: 'PV' });
+    expect((await api.procurement.bill(a.id)).bill.paymentStatus).toBe('PAID');
+
+    await api.accounts.cancelVoucher(pv.id, 'bank rejected the transfer');
+    for (const id of [a.id, b.id]) expect((await api.procurement.bill(id)).bill.paymentStatus).toBe('PENDING');
+    expect((await api.accounts.statement({ accountId: bank() })).closing).toBe(0);
+    expect((await api.accounts.statement({ accountId: party('D-02') })).closing).toBe(-PB_TOTAL * 2);
+    const view = await api.accounts.paymentRunCandidates('2026-12-21');
+    expect(view.parties.find((p) => p.partyId === 'D-02')!.bills.map((x) => [x.billId, x.outstanding])).toEqual([[a.id, PB_TOTAL], [b.id, PB_TOTAL]]);
+  });
+});

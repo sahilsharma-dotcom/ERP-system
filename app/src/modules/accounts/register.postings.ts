@@ -5,6 +5,7 @@ import { SOURCE_LINKS } from './service';
 import { postBillPayment, postPurchaseBill } from './purchase.postings';
 import { postSalesInvoice, reverseSalesInvoice } from './sales.postings';
 import { assertNoReceipts } from './receipt.service';
+import { cancelPaymentVoucherOf } from './voucher.actions.service';
 
 SOURCE_LINKS.PB = (id) => `/procurement/bills/${id}`;
 SOURCE_LINKS.SIV = (id) => `/procurement/bills/${id}`;
@@ -14,6 +15,9 @@ on('bill.created', ({ billId }) => {
 });
 on('bill.paymentRecorded', ({ billId, index }) => {
   postBillPayment(billId, index);
+});
+on('bill.paymentReversed', ({ billId, index }) => {
+  cancelPaymentVoucherOf(billId, index);
 });
 
 // Ticket 07: sales. Tax invoices and Scrap sale invoices post; a cancelled invoice reverses.

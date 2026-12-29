@@ -169,16 +169,86 @@ describe('MP-08 Payment voucher against bills', () => {
       .rejects.toMatchObject({ details: { field: 'adjustments' } });
   });
 
-  it('TC-MP08-09 a Payment voucher that paid bills cannot be cancelled; one only against expenses or on account can', async () => {
-    const bill = await billFor('D-02', 'UK06AB1001');
+  it('TC-MP08-09 cancelling a Payment voucher that paid bills reverses those bill payments; one against expenses frees them', async () => {
+    const b1 = await billFor('D-02', 'UK06AB1001', 'SP/1');
+    const b2 = await billFor('D-02', 'UK06AB1002', 'SP/2');
     const de = await postedExpense('D-02');
+    await api.procurement.recordPayment(b2.id, { amount: 1618.75, mode: 'CASH' }); // an earlier payment that stays
     asRole('AC');
-    const billPv = await api.accounts.createPayment({ partyId: 'D-02', date: '2026-12-23', mode: 'CASH', amount: 1000, adjustments: [{ type: 'PB', id: bill.id, amount: 1000 }] });
-    await expect(api.accounts.cancelVoucher(billPv.id, 'wrong party')).rejects.toMatchObject({ code: expect.any(String) });
-    expect((await api.accounts.vouchers({ type: 'PV' })).find((x) => x.id === billPv.id)!.status).toBe('POSTED');
+    const before = (await statementOf(party('D-02'))).closing;
+    const billPv = await api.accounts.createPayment({
+      partyId: 'D-02', date: '2026-12-23', mode: 'NEFT', reference: 'UTR1', amount: 400000,
+      adjustments: [{ type: 'PB', id: b1.id, amount: PB_TOTAL }, { type: 'PB', id: b2.id, amount: 1000 }],
+    });
+    expect((await api.procurement.bill(b1.id)).bill.paymentStatus).toBe('PAID');
+    await api.accounts.cancelVoucher(billPv.id, 'wrong party');
 
+    expect((await api.accounts.voucher(billPv.id)).status).toBe('CANCELLED');
+    expect((await api.procurement.bill(b1.id)).bill).toMatchObject({ paymentStatus: 'PENDING' });
+    expect((await api.procurement.bill(b2.id)).bill).toMatchObject({ paymentStatus: 'PART_PAID' });
+    expect(await api.accounts.openItems('D-02')).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: b1.id, adjusted: 0, outstanding: PB_TOTAL }),
+      expect.objectContaining({ id: b2.id, adjusted: 1618.75, outstanding: 350000 }),
+    ]));
+    expect((await statementOf(party('D-02'))).closing).toBe(before);
+    expect((await statementOf(std('BANK'))).closing).toBe(0);
+    // The bills can be paid again.
+    asRole('PO');
+    await api.procurement.recordPayment(b1.id, { amount: PB_TOTAL, mode: 'CASH' });
+    expect((await api.procurement.bill(b1.id)).bill.paymentStatus).toBe('PAID');
+
+    asRole('AC');
     const dePv = await api.accounts.createPayment({ partyId: 'D-02', date: '2026-12-23', mode: 'CASH', amount: 5000, adjustments: [{ type: 'DE', id: de.id, amount: 3000 }] });
     await api.accounts.cancelVoucher(dePv.id, 'duplicate');
     expect(await api.accounts.openItems('D-02')).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'DE', adjusted: 0, outstanding: 11800 })]));
+  });
+
+  it('TC-MPRV-04 cancelling the Payment voucher raised by a bill payment reverses that payment; the receipt goes back to Billed', async () => {
+    const bill = await billFor('D-01', 'UK06AB1001');
+    await api.procurement.recordPayment(bill.id, { amount: SIV_TOTAL, mode: 'CASH' });
+    const receiptId = bill.scrapReceiptId!;
+    expect((await api.procurement.receipt(receiptId)).receipt.status).toBe('PAID');
+    asRole('AC');
+    const [pv] = await api.accounts.vouchers({ type: 'PV' });
+    await api.accounts.cancelVoucher(pv.id, 'paid the wrong dealer');
+    expect((await api.accounts.voucher(pv.id)).status).toBe('CANCELLED');
+    expect((await api.procurement.bill(bill.id)).bill.paymentStatus).toBe('PENDING');
+    expect((await api.procurement.receipt(receiptId)).receipt.status).toBe('BILLED');
+    expect((await statementOf(std('CASH'))).closing).toBe(0);
+    expect((await statementOf(party('D-01'))).closing).toBe(-SIV_TOTAL);
+  });
+
+  it('TC-MPRV-07 reversing a bill payment in procurement cancels the Payment voucher it raised; one that paid several bills refuses', async () => {
+    const bill = await billFor('D-01', 'UK06AB1001');
+    await api.procurement.recordPayment(bill.id, { amount: 1000, mode: 'CASH' });
+    asRole('PO');
+    await api.procurement.reversePayment(bill.id, 0, 'entered twice');
+    asRole('AC');
+    const [pv] = await api.accounts.vouchers({ type: 'PV' });
+    expect(pv).toMatchObject({ status: 'CANCELLED', cancelled: expect.objectContaining({ reason: 'entered twice' }) });
+    expect((await statementOf(std('CASH'))).closing).toBe(0);
+
+    asRole('PH');
+    const b1 = await billFor('D-02', 'UK06AB1002', 'SP/1');
+    const b2 = await billFor('D-02', 'UK06AB1003', 'SP/2');
+    asRole('AC');
+    const multi = await api.accounts.createPayment({
+      partyId: 'D-02', date: '2026-12-23', mode: 'CASH', amount: 2000, adjustments: [{ type: 'PB', id: b1.id, amount: 1000 }, { type: 'PB', id: b2.id, amount: 1000 }],
+    });
+    asRole('PO');
+    await expect(api.procurement.reversePayment(b1.id, 0)).rejects.toMatchObject({ code: expect.any(String) });
+    expect((await api.procurement.bill(b1.id)).bill.paymentStatus).toBe('PART_PAID');
+    expect((await api.accounts.voucher(multi.id)).status).toBe('POSTED');
+  });
+
+  it('TC-MPRV-05 a bill payment reversed twice is reversed once', async () => {
+    const bill = await billFor('D-01', 'UK06AB1001');
+    await api.procurement.recordPayment(bill.id, { amount: 1000, mode: 'CASH' });
+    asRole('AC');
+    const [pv] = await api.accounts.vouchers({ type: 'PV' });
+    await api.accounts.cancelVoucher(pv.id, 'mistake');
+    await expect(api.accounts.cancelVoucher(pv.id, 'again')).rejects.toMatchObject({ code: expect.any(String) });
+    expect((await api.procurement.bill(bill.id)).bill.paymentStatus).toBe('PENDING');
+    expect((await statementOf(std('CASH'))).closing).toBe(0);
   });
 });

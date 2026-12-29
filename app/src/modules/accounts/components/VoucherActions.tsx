@@ -22,8 +22,12 @@ import type { NoteType } from '../voucher.actions.types';
 const money = (x: number) => formatNumber(x, 2);
 const fileSize = (b: number) => (b >= 1024 * 1024 ? `${formatNumber(b / 1024 / 1024, 1)} MB` : `${formatNumber(Math.max(1, Math.round(b / 1024)))} KB`);
 const isNote = (v: Voucher) => v.type === 'DBN' || v.type === 'CRN';
-/** Vouchers raised from another document (a bill's payment) are corrected there, not cancelled here. */
-const EXTERNAL = (v: Voucher) => !!v.origin && !['JV', 'DE', 'PV', 'RV', 'DBN', 'CRN'].includes(v.origin.type);
+/**
+ * Vouchers raised from another document are corrected there, not cancelled here. A Payment voucher raised by a bill
+ * payment can be cancelled: that reverses the bill payment too.
+ */
+const EXTERNAL = (v: Voucher) => !!v.origin && !['JV', 'DE', 'PV', 'RV', 'DBN', 'CRN'].includes(v.origin.type)
+  && !(v.type === 'PV' && ['PB', 'SIV'].includes(v.origin.type));
 
 export function VoucherActions({ v }: { v: Voucher }) {
   const navigate = useNavigate();

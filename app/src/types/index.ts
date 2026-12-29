@@ -458,6 +458,8 @@ export interface Payment {
   reference?: string;
   date: string;
   at: string;
+  /** Set when the payment was reversed (its Payment voucher cancelled). It stays in the list but no longer counts as paid. */
+  reversed?: { at: string; reason?: string };
 }
 
 export interface PurchaseBill {

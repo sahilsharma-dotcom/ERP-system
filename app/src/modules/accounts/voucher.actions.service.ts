@@ -9,9 +9,11 @@ import { emit } from '@/lib/events';
 import { formatINR } from '@/lib/format';
 import { istAt, nowIso } from '@/lib/time';
 import { getDb, newId, transact } from '@/store/db';
-import { requireRole } from '@/store/session';
+import { currentRole, requireRole } from '@/store/session';
+import { reverseBillPayment } from '@/modules/procurement/service';
 import { ACCOUNTS_ROLES, getVoucher, listVouchers, postEntries, validateEntries, type EntryInput } from './service';
 import type { ExpenseInput } from './expense.service';
+import { paymentVoucherFor } from './purchase.postings';
 import type { ExpenseLineInput, Voucher, VoucherType } from './types';
 import type { NoteType, VoucherAttachment } from './voucher.actions.types';
 
@@ -19,6 +21,17 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Source types whose vouchers are themselves vouchers (as opposed to PB, SIV, INV...). */
 const VOUCHER_TYPES: readonly string[] = ['JV', 'DE', 'PV', 'RV', 'DBN', 'CRN'] satisfies VoucherType[];
+/** A Payment voucher raised by a bill payment has the bill as origin; cancelling it reverses that payment. */
+const BILL_TYPES: readonly string[] = ['PB', 'SIV'];
+
+/** The bill payments a Payment voucher recorded: its bill adjustments, or the one bill payment that raised it. */
+export function billPaymentsOf(v: Voucher): { billId: string; index: number }[] {
+  if (v.type !== 'PV') return [];
+  if (v.origin && BILL_TYPES.includes(v.origin.type) && v.origin.paymentIndex !== undefined) return [{ billId: v.origin.id, index: v.origin.paymentIndex }];
+  return (v.payment?.adjustments ?? [])
+    .filter((a) => a.type !== 'DE' && a.paymentIndex !== undefined)
+    .map((a) => ({ billId: a.id, index: a.paymentIndex! }));
+}
 
 const label = (v: Voucher) => v.no ?? 'This voucher';
 
@@ -50,21 +63,27 @@ export function cancelVoucher(id: string, reason: string): Voucher {
       ? `${label(v)} is Open: delete it instead`
       : `${label(v)} is ${v.status.toLowerCase().replace('_', ' ')} and cannot be cancelled`);
   }
-  if (v.origin && !VOUCHER_TYPES.includes(v.origin.type)) {
+  if (v.origin && !VOUCHER_TYPES.includes(v.origin.type) && !(v.type === 'PV' && BILL_TYPES.includes(v.origin.type))) {
     throw new InvalidTransitionError(`${label(v)} was raised from ${v.origin.no ?? v.origin.type}; correct it there`);
-  }
-  // Ticket 08: its bill adjustments are recorded as bill payments in procurement, which has no reversal.
-  if (v.payment?.adjustments.some((a) => a.type !== 'DE')) {
-    throw new InvalidTransitionError(`${label(v)} paid Purchase bills; those payments can't be reversed here`);
   }
   const active = notesAgainst(v.id).filter((n) => n.status === 'POSTED');
   if (active.length) {
     throw new InvalidTransitionError(`Cancel its notes first (${active.map(label).join(', ')})`);
   }
+  return transact((db) => {
+    writeCancellation(v, why, role);
+    // A Payment voucher that paid bills: the bill payments are reversed in procurement, so the bills are due again.
+    for (const p of billPaymentsOf(v)) reverseBillPayment(p.billId, p.index, why);
+    return db.vouchers[id];
+  });
+}
+
+/** Write the reversing postings and mark the voucher Cancelled. Joins the caller's transaction; checks nothing. */
+export function writeCancellation(v: Voucher, why: string, by: Voucher['createdBy']): void {
   const own = Object.values(getDb().postings)
     .filter((p) => p.source.id === v.id && p.source.type === v.type && !p.reverses)
     .sort((a, b) => a.seq - b.seq);
-  return transact((db) => {
+  transact((db) => {
     if (own.length) {
       const written = postEntries({
         plant: v.plant, date: v.date, source: { type: v.type, id: v.id, no: v.no },
@@ -72,12 +91,26 @@ export function cancelVoucher(id: string, reason: string): Voucher {
       });
       written.forEach((p, i) => { db.postings[p.id].reverses = own[i].id; });
     }
-    const cur = db.vouchers[id];
+    const cur = db.vouchers[v.id];
     cur.status = 'CANCELLED';
-    cur.cancelled = { reason: why, by: role, at: nowIso() };
-    emit('voucher.cancelled', { voucherId: id });
-    return cur;
+    cur.cancelled = { reason: why, by, at: nowIso() };
+    emit('voucher.cancelled', { voucherId: v.id });
   });
+}
+
+/**
+ * Listener for procurement's `bill.paymentReversed`: the Payment voucher that recorded the payment is cancelled with it.
+ * Nothing to do when that voucher is already cancelled (the reversal came from `cancelVoucher`). A voucher that paid
+ * several bills can't be cancelled for one of them: the reversal is refused (cancel the voucher instead).
+ */
+export function cancelPaymentVoucherOf(billId: string, index: number): void {
+  const v = paymentVoucherFor(billId, index);
+  if (!v || v.status !== 'POSTED') return;
+  if (billPaymentsOf(v).length > 1 || (v.payment?.adjustments.length ?? 0) > 1 || (v.payment?.onAccount ?? 0) > 0) {
+    throw new InvalidTransitionError(`${label(v)} paid more than this bill; cancel the voucher instead`);
+  }
+  const reason = getDb().bills[billId]?.payments[index]?.reversed?.reason ?? 'Bill payment reversed';
+  writeCancellation(v, reason, currentRole());
 }
 
 // ───────────────────────────── Debit / Credit notes ─────────────────────────────

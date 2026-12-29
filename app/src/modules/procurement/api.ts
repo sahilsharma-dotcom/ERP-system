@@ -25,6 +25,8 @@ export const procurementApi = {
   billPreview: (receiptId: string) => apiCall(() => s.billPreview(receiptId)),
   createBill: (receiptId: string, input?: s.BillInput) => apiCall(() => s.createBill(receiptId, input)),
   recordPayment: (billId: string, p: { amount: number; mode: PaymentMode | string; reference?: string; date?: string }) => apiCall(() => s.recordPayment(billId, p)),
+  /** Reverse a recorded payment (review fix, story 24); Accounts cancels the Payment voucher it raised. */
+  reversePayment: (billId: string, index: number, reason?: string) => apiCall(() => s.reverseBillPayment(billId, index, reason)),
   dues: (f?: { dealerId?: string; includePaid?: boolean }) => apiCall(() => s.listDues(f)),
   // S-18
   receipts: (f?: s.ReceiptFilter) => apiCall(() => s.listReceipts(f)),

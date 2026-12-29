@@ -28,6 +28,8 @@ export interface DomainEvents {
   'scrapSale.invoiced': { invoiceId: string; scrapSaleId: string };
   /** A Tax or Scrap invoice was cancelled (ticket 07). */
   'invoice.cancelled': { invoiceId: string; reason?: string };
+  /** A payment on a Purchase bill was reversed (its Payment voucher cancelled); `index` is its position in `bill.payments`. */
+  'bill.paymentReversed': { billId: string; index: number };
   [custom: string]: Record<string, unknown>;
 }
 

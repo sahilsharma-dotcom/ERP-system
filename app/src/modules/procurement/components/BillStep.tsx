@@ -41,7 +41,7 @@ export function BillStep({ receipt, bill, dealerName }: { receipt: ScrapReceipt;
       </PanelShell>
     );
   }
-  const paid = round2(bill.payments.reduce((a, p) => a + p.amount, 0));
+  const paid = round2(bill.payments.reduce((a, p) => a + (p.reversed ? 0 : p.amount), 0));
   const balance = round2(bill.total - paid);
   return (
     <PanelShell title="Bill" icon={<ReceiptIndianRupee />} actions={<StatusChip status={bill.paymentStatus} />}>
@@ -74,8 +74,11 @@ export function BillStep({ receipt, bill, dealerName }: { receipt: ScrapReceipt;
         <ul className="mt-2 flex flex-col gap-2">
           {bill.payments.map((p, i) => (
             <li key={i} className="flex items-center justify-between rounded-xl border border-line px-3 py-2 text-[13px]">
-              <span className="flex items-center gap-2"><Badge tone="ok">{p.mode}</Badge><span className="text-muted">{formatDate(p.date)}{p.reference ? ` · ${p.reference}` : ''}</span></span>
-              <span className="num font-semibold text-ink">{formatINR(p.amount)}</span>
+              <span className="flex items-center gap-2">
+                <Badge tone={p.reversed ? 'neutral' : 'ok'}>{p.mode}</Badge>
+                <span className="text-muted">{formatDate(p.date)}{p.reference ? ` · ${p.reference}` : ''}{p.reversed ? ' · Reversed' : ''}</span>
+              </span>
+              <span className={`num font-semibold ${p.reversed ? 'text-muted line-through' : 'text-ink'}`}>{formatINR(p.amount)}</span>
             </li>
           ))}
         </ul>

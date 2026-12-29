@@ -531,7 +531,7 @@ export function createBill(receiptId: string, input: BillInput = {}): PurchaseBi
 }
 
 // ─────────────────────────── S-17 payments ───────────────────────────
-export const billPaid = (b: PurchaseBill): number => round2(b.payments.reduce((a, p) => a + p.amount, 0));
+export const billPaid = (b: PurchaseBill): number => round2(b.payments.reduce((a, p) => a + (p.reversed ? 0 : p.amount), 0));
 export const billBalance = (b: PurchaseBill): number => round2(b.total - billPaid(b));
 
 export function recordPayment(billId: string, p: { amount: number; mode: PaymentMode | string; reference?: string; date?: string }): PurchaseBill {
@@ -551,6 +551,32 @@ export function recordPayment(billId: string, p: { amount: number; mode: Payment
       if (r && r.status === 'BILLED') setStatus(r, 'PAID');
     }
     emit('bill.paymentRecorded', { billId: b.id, index: b.payments.length - 1 });
+    return b;
+  });
+}
+
+/**
+ * Reverse a recorded bill payment (its Payment voucher was cancelled). The payment stays in `bill.payments`, marked
+ * reversed, so payment indexes never move; the paid amount and status roll back and a Paid receipt goes back to Billed.
+ * Idempotent: an already reversed payment is left alone and emits nothing.
+ */
+export function reverseBillPayment(billId: string, index: number, reason?: string): PurchaseBill {
+  requireRole('PO', 'PH', 'AC');
+  return transact((db) => {
+    const b = db.bills[billId];
+    if (!b || b.plant !== activePlant()) throw new NotFoundError(`Bill ${billId} not found`);
+    const pay = b.payments[index];
+    if (!pay) throw new NotFoundError(`Payment ${index + 1} of ${b.billNo} not found`);
+    if (pay.reversed) return b;
+    pay.reversed = { at: nowIso(), reason: reason?.trim() || undefined };
+    if (pay.reversed.reason === undefined) delete pay.reversed.reason;
+    const paid = billPaid(b);
+    b.paymentStatus = billBalance(b) <= 0.001 ? 'PAID' : paid > 0.001 ? 'PART_PAID' : 'PENDING';
+    if (b.paymentStatus !== 'PAID' && b.scrapReceiptId) {
+      const r = db.scrapReceipts[b.scrapReceiptId];
+      if (r && r.status === 'PAID') setStatus(r, 'BILLED'); // a correction, outside the forward lifecycle
+    }
+    emit('bill.paymentReversed', { billId: b.id, index });
     return b;
   });
 }
