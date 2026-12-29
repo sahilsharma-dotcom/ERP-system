@@ -11,7 +11,8 @@ import { matchScore, tokenize, type SearchField } from './logic';
 
 export type SearchGroupId =
   | 'receipts' | 'gatePasses' | 'lots' | 'salesOrders' | 'invoices' | 'parties' | 'purchaseOrders' | 'grns' | 'bills' | 'quotes' | 'screens'
-  | 'weighSlips';
+  | 'weighSlips'
+  | 'vouchers';
 
 export const SEARCH_GROUPS: { id: SearchGroupId; label: string }[] = [
   { id: 'receipts', label: 'Receipts' },
@@ -25,6 +26,7 @@ export const SEARCH_GROUPS: { id: SearchGroupId; label: string }[] = [
   { id: 'bills', label: 'Bills' },
   { id: 'quotes', label: 'Quotes' },
   { id: 'weighSlips', label: 'Weigh slips' },
+  { id: 'vouchers', label: 'Vouchers' },
   { id: 'screens', label: 'Screens' },
 ];
 
@@ -55,6 +57,8 @@ export function resolvePath(candidates: (string | undefined | false)[], id: stri
   }
   return undefined;
 }
+
+const VOUCHER_LABELS: Record<string, string> = { JV: 'Journal', DE: 'Direct expense', PV: 'Payment', RV: 'Receipt', DBN: 'Debit note', CRN: 'Credit note' };
 
 interface Candidate { id: string; title: string; subtitle?: string; badge?: string; fields: SearchField[]; paths: (string | undefined | false)[]; at?: string }
 
@@ -138,6 +142,18 @@ function candidates(plant: PlantCode): Record<Exclude<SearchGroupId, 'screens'>,
       fields: [{ text: w.slipNo, weight: 'doc' }, { text: w.vehicleNo, weight: 'vehicle' }, { text: pName(w.partyId) ?? w.partyName, weight: 'party' }],
       paths: ['/weighbridge/slips/:id/print', '/weighbridge'],
     })),
+    // Ticket 10: vouchers by number, party (any party line, or the expense's Bill From) and vendor Bill No.
+    vouchers: on(db.vouchers).map((v) => {
+      const parties = [...new Set([v.expense?.billFrom.partyId, ...v.lines.filter((l) => l.accountId.startsWith('party:')).map((l) => l.accountId.slice(6))])]
+        .filter((id): id is string => !!id);
+      const amount = v.lines.reduce((s, l) => s + l.debit, 0);
+      return {
+        id: v.id, title: v.no ?? `Open ${VOUCHER_LABELS[v.type] ?? v.type} voucher`, badge: v.status, at: v.createdAt,
+        subtitle: join(VOUCHER_LABELS[v.type] ?? v.type, pName(parties[0]), v.expense && `Bill ${v.expense.billNo}`, `₹${Math.round(amount).toLocaleString('en-IN')}`),
+        fields: [{ text: v.no, weight: 'doc' }, { text: v.expense?.billNo, weight: 'doc' }, ...parties.map((id): SearchField => ({ text: pName(id), weight: 'party' })), { text: v.narration, weight: 'other' }],
+        paths: ['/accounts/vouchers/:id', '/accounts/vouchers'],
+      };
+    }),
   };
 }
 

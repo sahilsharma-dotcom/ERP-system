@@ -4,13 +4,13 @@
 
 **Blocked by:** 03, 04, 05, 06, 07, 08
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: stories 49, 62–63, 65. Test ids: TC-MP10-xx.
 
-- [ ] Accounts demo data is built through `api.accounts` and the existing procurement and sales flows, with generic party names and placeholder GSTINs
-- [ ] Debits equal credits for each plant across all demo data (invariant test)
-- [ ] Every demo Purchase bill and Tax invoice has exactly one posting set
-- [ ] Global search finds vouchers by number, party or vendor Bill No
-- [ ] The dashboard card shows the top 10 creditor and debtor balances with links to statements
-- [ ] Fresh start: accounts and cost centres remain, vouchers are gone; the Fresh start smoke test covers the new routes
+- [x] Accounts demo data is built through `api.accounts` and the existing procurement and sales flows, with generic party names and placeholder GSTINs
+- [x] Debits equal credits for each plant across all demo data (invariant test)
+- [x] Every demo Purchase bill and Tax invoice has exactly one posting set
+- [x] Global search finds vouchers by number, party or vendor Bill No
+- [x] The dashboard card shows the top 10 creditor and debtor balances with links to statements
+- [x] Fresh start: accounts and cost centres remain, vouchers are gone; the Fresh start smoke test covers the new routes

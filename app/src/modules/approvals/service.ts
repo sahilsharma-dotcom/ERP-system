@@ -6,7 +6,7 @@ import { AppError, ValidationError, NotFoundError } from '@/lib/errors';
 import { getDb, newId, transact } from '@/store/db';
 import { activePlant, currentRole, requireRole } from '@/store/session';
 import { nowIso } from '@/lib/time';
-import { current } from 'immer';
+import { current, isDraft } from 'immer';
 import { getApprovalType, type ApproveContext } from './approval.registry';
 import type { ApprovalItem, ApprovalStatus, PlantCode, RoleCode } from '@/types';
 
@@ -91,6 +91,9 @@ export function getApproval(id: string): ApprovalItem {
 export const pendingFor = (refType: string, refId: string): ApprovalItem | undefined =>
   Object.values(getDb().approvals).find((a) => a.refType === refType && a.refId === refId && a.status === 'PENDING');
 
+/** A plain copy for handlers. An item raised earlier in the same transaction (e.g. a seed) is not a draft yet. */
+const snapshot = (item: ApprovalItem): ApprovalItem => (isDraft(item) ? current(item) : structuredClone(item));
+
 /** Approve: runs the type's onApprove in the SAME transaction (all-or-nothing). */
 export function approve(id: string, ctx: ApproveContext = {}): ApprovalItem {
   requireRole('PH');
@@ -100,7 +103,7 @@ export function approve(id: string, ctx: ApproveContext = {}): ApprovalItem {
     if (item.status !== 'PENDING') throw new AlreadyDecidedError();
     const def = getApprovalType(item.type);
     if (!def) throw new UnknownApprovalTypeError(item.type);
-    def.onApprove(current(item), ctx); // handlers get a plain snapshot; mutate via transact/getDb
+    def.onApprove(snapshot(item), ctx); // handlers get a plain snapshot; mutate via transact/getDb
     item.status = 'APPROVED';
     item.decidedBy = currentRole();
     item.decidedAt = nowIso();
@@ -119,7 +122,7 @@ export function reject(id: string, reason: string): ApprovalItem {
     if (item.status !== 'PENDING') throw new AlreadyDecidedError();
     const def = getApprovalType(item.type);
     if (!def) throw new UnknownApprovalTypeError(item.type);
-    def.onReject(current(item), reason.trim());
+    def.onReject(snapshot(item), reason.trim());
     item.status = 'REJECTED';
     item.reason = reason.trim();
     item.decidedBy = currentRole();
