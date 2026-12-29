@@ -244,6 +244,14 @@ _Avoid_: Department code, cost head
 The split of a **Direct expense**'s taxable value across **Cost centres**, by amount or %, adding up exactly to the paisa. A voucher without one counts as Unallocated in the cost-centre summary.
 _Avoid_: Cost split, apportionment
 
+**Smart defaults**:
+Debit A/c, HSN/SAC, GST rate and **Cost allocation** (as %) a **Direct expense** fills in from the party's most recent posted voucher, each marked Suggested until changed. A party with no history gets the expense **Account**'s HSN/SAC and GST rate.
+_Avoid_: Auto-fill, AI suggestions
+
+**Mistake catcher**:
+Inline warnings on a **Direct expense**: net amount 10× or more the party's usual (median of recent posted vouchers), Bill Date in the future or more than 6 months old, GSTIN state not matching the billing address. Never blocks saving.
+_Avoid_: Validation, error check
+
 ## People and control
 
 **Role**:
