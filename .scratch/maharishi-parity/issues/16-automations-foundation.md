@@ -4,15 +4,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: stories 73–75, 83, 85. Test ids: TC-MP16-xx.
 
-- [ ] Rules are registered like approval types: id, title, the settings they read, a trigger (domain event or schedule) and an action
-- [ ] Time-based rules run in an idempotent sweep `run(now)` on login, every minute while the app is open, and on "Run automations now"
-- [ ] Each firing is keyed by rule + subject + period; running the sweep twice acts once (test)
-- [ ] A switched-off rule does nothing (test); switches live in plant settings
-- [ ] Event-based rules run inside the triggering transaction; a failing rule logs the failure and never blocks the user's save
-- [ ] Reminder after 4 hours and overdue flag after 24 hours, both thresholds editable
-- [ ] The automation log and outbox are cleared by Fresh start; rule switches are kept
-- [ ] Tests go through `api.automations` with an explicit `now`; no real timers
+- [x] Rules are registered like approval types: id, title, the settings they read, a trigger (domain event or schedule) and an action
+- [x] Time-based rules run in an idempotent sweep `run(now)` on login, every minute while the app is open, and on "Run automations now"
+- [x] Each firing is keyed by rule + subject + period; running the sweep twice acts once (test)
+- [x] A switched-off rule does nothing (test); switches live in plant settings
+- [x] Event-based rules run inside the triggering transaction; a failing rule logs the failure and never blocks the user's save
+- [x] Reminder after 4 hours and overdue flag after 24 hours, both thresholds editable
+- [x] The automation log and outbox are cleared by Fresh start; rule switches are kept
+- [x] Tests go through `api.automations` with an explicit `now`; no real timers

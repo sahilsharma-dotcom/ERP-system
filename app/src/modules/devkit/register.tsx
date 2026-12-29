@@ -20,6 +20,7 @@ import { MobileActionButton } from '@/components/MobileActionButton';
 import { Letterhead } from '@/components/print/Letterhead';
 import { formatKg } from '@/lib/format';
 import { notify } from '@/lib/notify';
+import { api } from '@/api';
 
 interface Row { id: string; grade: string; kg: number; status: string }
 const ROWS: Row[] = ['Clear', 'Green', 'Brown', 'Mixed', 'Rejects'].flatMap((g, i) =>
@@ -37,7 +38,8 @@ function DevKitPage() {
   const [confirm, setConfirm] = useState(false);
   return (
     <div data-testid="page-devkit" className="space-y-6">
-      <PageHeader eyebrow="S-01" title="UI kit" subtitle="Every shared component, for visual QA." />
+      <PageHeader eyebrow="S-01" title="UI kit" subtitle="Every shared component, for visual QA."
+        actions={<Button variant="secondary" onClick={() => { void api.automations.run().then((r) => notify.success('Automations ran', `${r.fired} action(s) taken`)); }}>Run automations now</Button>} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiTile label="Overall yield" value={86.4} unit="%" target={85} delta={1.2} deltaUnit=" pts" icon={<Gauge />} />
         <KpiTile label="Wash line 2" value={83.1} unit="%" target={85} delta={-0.8} deltaUnit=" pts" />
