@@ -1,5 +1,6 @@
 import { api } from '@/api';
-import { asRole } from '@/test/helpers';
+import { asRole, loadFixture } from '@/test/helpers';
+import { confirmedSO, dispatchFifo } from '@/modules/sales/__tests__/fulfil.helpers';
 import { dealersOnly, toApproved } from '@/modules/procurement/__tests__/flow';
 import { registerDemoApprovalType } from '@/modules/approvals/demoType';
 import { __unregisterApprovalType } from '@/modules/approvals/approval.registry';
@@ -208,5 +209,19 @@ describe('MP-21 Morning summary', () => {
     expect(s).toMatchObject({ plant: 'PLM', trucks: 0, dueTodayCount: 0 });
     asRole('PH', 'PLX');
     expect(await api.tasks.morningSummary()).toBeNull();
+  });
+});
+
+describe('MP-21 Holds from other modules', () => {
+  it('TC-MP21-17 a Dispatch on weight hold is a hold to resolve for the Weighbridge Operator, linking to the Dispatch', async () => {
+    loadFixture('sales', { plant: 'PLX', role: 'SD' });
+    const so = await confirmedSO(4000);
+    const d = await dispatchFifo(so.id, 4000);
+    await api.sales.createInvoice(d.id);
+    asRole('WB');
+    const s = await api.weighbridge.start({ vehicleNo: 'UK06AB1234', purpose: 'SALES_DISPATCH', firstWeight: 7100 });
+    await api.weighbridge.link(s.id, { doc: { type: 'DISPATCH', id: d.id } });
+    await api.weighbridge.recordSecond(s.id, 3000); // 4,100 kg against 4,000 invoiced: beyond 0.5%
+    expect((await groupOf('holds'))?.items).toEqual([expect.objectContaining({ title: expect.stringContaining('Weight hold'), link: `/sales/dispatches/${d.id}` })]);
   });
 });
