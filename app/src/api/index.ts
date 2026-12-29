@@ -17,6 +17,7 @@ import { reportsApi } from '@/modules/reports/api';
 import { searchApi } from '@/modules/search/api';
 import { demoApi } from '@/modules/demo/api';
 import { automationsApi } from '@/modules/automations/api';
+import { accountsApi } from '@/modules/accounts/api';
 
 export const api = {
   system: systemApi,
@@ -39,6 +40,7 @@ export const api = {
   search: searchApi,
   demo: demoApi,
   automations: automationsApi,
+  accounts: accountsApi,
 };
 
 export type Api = typeof api;

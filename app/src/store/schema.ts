@@ -4,6 +4,7 @@ import type {
   SalesOrder, ScrapReceipt, ScrapSale, ShiftLog, StageConfig, StockMovement, Zone, ZoneTransfer,
 } from '@/types';
 import type { AutomationLogEntry, OutboxMessage } from '@/types';
+import type { Account, CostCentre, Posting, Voucher } from '@/modules/accounts/types';
 
 /** Every entity collection in the mock database, keyed by id. */
 export interface Collections {
@@ -34,6 +35,10 @@ export interface Collections {
   approvals: ApprovalItem;
   automationLog: AutomationLogEntry;
   outbox: OutboxMessage;
+  accounts: Account;
+  costCentres: CostCentre;
+  vouchers: Voucher;
+  postings: Posting;
 }
 
 export type CollectionName = keyof Collections;
@@ -43,6 +48,7 @@ export const COLLECTION_NAMES: CollectionName[] = [
   'scrapReceipts', 'purchaseRequests', 'purchaseOrders', 'grns', 'bills', 'shiftLogs', 'productionOrders', 'quotes',
   'salesOrders', 'dispatches', 'invoices', 'scrapSales', 'zoneTransfers', 'materialIssues', 'approvals',
   'automationLog', 'outbox',
+  'accounts', 'costCentres', 'vouchers', 'postings',
 ];
 
 export type Db = { [K in CollectionName]: Record<string, Collections[K]> } & {

@@ -15,8 +15,8 @@
 export type PlantCode = 'PLX' | 'PLM';
 export const PLANT_CODES: PlantCode[] = ['PLX', 'PLM'];
 
-export type RoleCode = 'PH' | 'GS' | 'WB' | 'PO' | 'SS' | 'QC' | 'SK' | 'SD';
-export const ROLE_CODES: RoleCode[] = ['PH', 'GS', 'WB', 'PO', 'SS', 'QC', 'SK', 'SD'];
+export type RoleCode = 'PH' | 'GS' | 'WB' | 'PO' | 'SS' | 'QC' | 'SK' | 'SD' | 'AC';
+export const ROLE_CODES: RoleCode[] = ['PH', 'GS', 'WB', 'PO', 'SS', 'QC', 'SK', 'SD', 'AC'];
 
 export interface Role {
   code: RoleCode;

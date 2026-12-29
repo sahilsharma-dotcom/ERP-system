@@ -5,7 +5,7 @@ import type { Session } from '@/types';
 
 export type NavGroup =
   | 'overview' | 'gate' | 'procurement' | 'production' | 'quality' | 'inventory' | 'sales' | 'approvals'
-  | 'masters' | 'reports';
+  | 'masters' | 'reports' | 'accounts';
 
 export const NAV_GROUPS: { id: NavGroup; label: string }[] = [
   { id: 'overview', label: 'Overview' },
@@ -16,6 +16,7 @@ export const NAV_GROUPS: { id: NavGroup; label: string }[] = [
   { id: 'inventory', label: 'Inventory' },
   { id: 'sales', label: 'Sales & Dispatch' },
   { id: 'approvals', label: 'Approvals' },
+  { id: 'accounts', label: 'Accounts' },
   { id: 'reports', label: 'Reports' },
   { id: 'masters', label: 'Masters' },
 ];
