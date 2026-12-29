@@ -21,6 +21,7 @@ import { HEAD_LABELS } from '../components/bits';
 import { computeExpense } from '../expense.logic';
 import { CopyFromDialog } from '../components/CopyFromDialog';
 import type { ExpenseTemplate } from '../voucher.actions.service';
+import { CostAllocationPanel, allocationFromVoucher, allocationInput, emptyAllocation } from '../components/CostAllocation';
 import type { ExpenseInputType, ExpenseLineInput, Voucher } from '../types';
 import { PendingApprovalButton } from '../components/PendingApprovalList';
 
@@ -113,6 +114,7 @@ export function ExpenseVoucherPage() {
   const [expsOfEmp, setExpsOfEmp] = useState('');
   const [aprovByEmp, setAprovByEmp] = useState('');
   const [lines, setLines] = useState<LineState[]>([blank()]);
+  const [allocation, setAllocation] = useState(emptyAllocation);
   const [vendorDialog, setVendorDialog] = useState<string | null>(null);
   const [err, setErr] = useState<string>();
   const [pending, setPending] = useState(false);
@@ -128,6 +130,7 @@ export function ExpenseVoucherPage() {
     setDebitId(e.debitAccountId); setCreditId(e.creditAccountId); setInputType(e.inputType); setNarration(x.narration ?? '');
     setLines(e.lines.map(fromVoucher));
     setExpsOfEmp(e.expsOfEmp ?? ''); setAprovByEmp(e.aprovByEmp ?? '');
+    setAllocation(allocationFromVoucher(x.costAllocation));
   }, [x, loadedId]);
 
   const party = useMemo(() => (parties.data ?? []).find((p) => p.id === partyId), [parties.data, partyId]);
@@ -159,6 +162,8 @@ export function ExpenseVoucherPage() {
   const applyCopy = (t: ExpenseTemplate) => {
     setShipFromId(t.shipFromPartyId ?? ''); setDebitId(t.debitAccountId); setCreditId(t.creditAccountId ?? api.accounts.partyAccountId(t.partyId));
     setInputType(t.inputType); setNarration(t.narration ?? ''); setLines(t.lines.map(fromVoucher));
+    setExpsOfEmp(t.expsOfEmp ?? ''); setAprovByEmp(t.aprovByEmp ?? '');
+    setAllocation(t.costAllocation ? { mode: t.costAllocation.mode, lines: t.costAllocation.lines.map((l) => ({ costCentreId: l.costCentreId, value: String(l.value) })) } : emptyAllocation());
   };
   const set = (i: number, patch: Partial<LineState>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
@@ -169,6 +174,7 @@ export function ExpenseVoucherPage() {
       const v = await api.accounts.saveExpense({
         id: loadedId, date, billNo, billDate, partyId, shipFromPartyId: shipFromId || undefined, debitAccountId: debitId,
         creditAccountId: creditId || undefined, inputType, narration, expsOfEmp, aprovByEmp, lines: lines.filter((l) => l.item || l.billQty || l.rate).map(toInput),
+        costAllocation: allocationInput(allocation),
       });
       if (post) {
         const p = await api.accounts.postExpense(v.id);
@@ -242,6 +248,7 @@ export function ExpenseVoucherPage() {
         <TabsList>
           <TabsTrigger value="items" count={lines.length}>Item Details</TabsTrigger>
           <TabsTrigger value="total">Item Total</TabsTrigger>
+          <TabsTrigger value="allocation">Cost Allocation</TabsTrigger>
         </TabsList>
         <TabsContent value="items" className="mt-3">
           <Card className="overflow-hidden">
@@ -325,6 +332,7 @@ export function ExpenseVoucherPage() {
             </dl>
           </Card>
         </TabsContent>
+        <TabsContent value="allocation" className="mt-3"><CostAllocationPanel value={allocation} onChange={setAllocation} taxable={t.taxable} /></TabsContent>
       </Tabs>
 
       <Card className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">

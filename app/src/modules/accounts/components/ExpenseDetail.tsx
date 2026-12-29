@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { formatDate, formatNumber } from '@/lib/format';
 import { stateName } from '@/lib/gstin';
 import { notify } from '@/lib/notify';
+import { CostAllocationView } from './CostAllocation';
 import type { Voucher } from '../types';
 import { ExpenseApprovalStatus } from './ExpenseApprovalStatus';
 
@@ -87,6 +88,7 @@ export function ExpenseDetail({ v }: { v: Voucher }) {
           <span>Net amount <b className="num">{money(t.net)}</b></span>
         </div>
       </Card>
+      <CostAllocationView allocation={v.costAllocation} />
     </>
   );
 }
