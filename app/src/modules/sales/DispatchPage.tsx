@@ -13,6 +13,7 @@ import { notify } from '@/lib/notify';
 import { salesApi } from './api';
 import type { DispatchView } from './dispatch.service';
 import { mismatchPct } from './fulfil.logic';
+import { WeighSlipCard } from '@/modules/weighbridge/components/WeighSlipCard';
 
 /** S-74 AC4 / S-75 AC1: dispatch note with its outward gate pass; "Create invoice". */
 export function DispatchPage() {
@@ -102,6 +103,7 @@ export function DispatchPage() {
           </div>
         </div>
       </div>
+      <WeighSlipCard docType="DISPATCH" docId={d.id} vehicleNo={d.vehicleNo} />
     </div>
   );
 }

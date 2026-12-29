@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Plus, Radio, Scale } from 'lucide-react';
+import { FileText, Link2, Plus, Radio, Scale } from 'lucide-react';
 import { api, useApi, useSession } from '@/api';
 import { DataTable, type Column } from '@/components/DataTable';
 import { KpiTile } from '@/components/KpiTile';
@@ -16,7 +16,8 @@ import { notify } from '@/lib/notify';
 import { today } from '@/lib/time';
 import { grossTare, PURPOSES, simulateReading, validateWeight } from '../logic';
 import type { SlipView } from '../service';
-import type { WeighPurpose } from '../types';
+import type { WeighDocType, WeighPurpose } from '../types';
+import { DOC_TYPES } from '../links';
 
 const WEIGH_ROLES = ['WB', 'PH'];
 
@@ -27,6 +28,7 @@ export function WeighbridgeRegisterPage() {
   const [date, setDate] = useState(today());
   const [starting, setStarting] = useState(false);
   const [second, setSecond] = useState<SlipView | null>(null);
+  const [linking, setLinking] = useState<SlipView | null>(null);
   const { data, loading } = useApi(() => api.weighbridge.register({ date: date || undefined }), [date]);
   const rows = data ?? [];
   const done = rows.filter((r) => r.status === 'COMPLETE');
@@ -43,13 +45,23 @@ export function WeighbridgeRegisterPage() {
     { key: 'net', header: 'Net', align: 'right', accessor: (r) => r.net,
       cell: (r) => (r.net !== undefined ? <span className="num font-semibold">{formatKg(r.net)}</span> : <span className="num text-muted">1st {formatKg(r.firstWeight)}</span>) },
     { key: 'fee', header: 'Fee', align: 'right', accessor: (r) => r.fee, cell: (r) => (r.fee !== undefined ? <span className="num">{formatINR(r.fee, 0)}</span> : '') },
+    { key: 'linked', header: 'Linked to', accessor: (r) => [r.docNo, r.gatePassNo].filter(Boolean).join(' '),
+      cell: (r) => (r.docNo || r.gatePassNo ? (
+        <div className="flex flex-col text-[12.5px]">
+          {r.docNo && (r.docPath ? <Link to={r.docPath} className="num font-semibold text-brand hover:underline">{r.docLabel} {r.docNo}</Link> : <span className="num font-semibold">{r.docLabel} {r.docNo}</span>)}
+          {r.gatePassNo && <span className="num text-muted">{r.gatePassNo}</span>}
+        </div>
+      ) : <span className="text-muted">—</span>) },
     { key: 'status', header: 'Status', accessor: (r) => r.status,
       cell: (r) => <StatusChip status={r.status} tone={r.status === 'OPEN' ? 'warn' : 'ok'} label={r.status === 'OPEN' ? 'Open' : 'Complete'} /> },
     { key: 'actions', header: '', sortable: false, csv: false, accessor: () => '',
       cell: (r) => (
         <div className="flex justify-end gap-1.5">
-          {r.status === 'OPEN' && canWeigh && (
+          {r.status === 'OPEN' && canWeigh && !r.origin && (
             <Button size="sm" variant="soft" aria-label={`Second weight ${r.vehicleNo}`} onClick={() => setSecond(r)}><Scale /> 2nd weight</Button>
+          )}
+          {canWeigh && !r.origin && (
+            <Button size="sm" variant="ghost" aria-label={`Link slip ${r.slipNo}`} onClick={() => setLinking(r)}><Link2 /> Link</Button>
           )}
           <Button asChild size="sm" variant="ghost"><Link to={`/weighbridge/slips/${r.id}/print`} aria-label={`Print slip ${r.slipNo}`}><FileText /> Slip</Link></Button>
         </div>
@@ -76,6 +88,7 @@ export function WeighbridgeRegisterPage() {
         } />
       {starting && <StartDialog onClose={() => setStarting(false)} />}
       {second && <SecondDialog slip={second} onClose={() => setSecond(null)} />}
+      {linking && <LinkDialog slip={linking} onClose={() => setLinking(null)} />}
     </div>
   );
 }
@@ -221,6 +234,65 @@ function SecondDialog({ slip, onClose }: { slip: SlipView; onClose: () => void }
               <div><dt className="text-[11.5px] font-medium">Net</dt><dd className="font-semibold">{formatKg(result.net)}</dd></div>
             </dl>
           )}
+          {serverError && <p role="alert" className="rounded-xl bg-bad-soft px-3 py-2 text-[13px] font-medium text-bad">{serverError}</p>}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const NONE = '';
+
+/** Link a slip to its Gate pass and one document (ticket 12). Documents of the same vehicle are listed first. */
+function LinkDialog({ slip, onClose }: { slip: SlipView; onClose: () => void }) {
+  const { data } = useApi(() => api.weighbridge.linkTargets(slip.id), [slip.id]);
+  const [docType, setDocType] = useState<WeighDocType>(slip.doc?.type ?? (slip.purpose === 'SALES_DISPATCH' ? 'DISPATCH' : slip.purpose === 'SCRAP_SALE' ? 'SCRAP_SALE' : slip.purpose === 'RM_INWARD' ? 'GRN' : 'DISPATCH'));
+  const [docId, setDocId] = useState(slip.doc?.id ?? NONE);
+  const [gatePassId, setGatePassId] = useState(slip.gatePassId ?? NONE);
+  const [pending, setPending] = useState(false);
+  const [serverError, setServerError] = useState<string>();
+  const sameVehicleFirst = <T extends { vehicleNo?: string }>(xs: T[]) => [...xs].sort((a, b) => Number(b.vehicleNo === slip.vehicleNo) - Number(a.vehicleNo === slip.vehicleNo));
+  const docs = sameVehicleFirst((data?.documents ?? []).filter((d) => d.type === docType));
+  const passes = sameVehicleFirst(data?.gatePasses ?? []);
+
+  const save = async () => {
+    setPending(true);
+    setServerError(undefined);
+    try {
+      const s = await api.weighbridge.link(slip.id, { doc: docId ? { type: docType, id: docId } : null, gatePassId: gatePassId || (docId ? undefined : null) });
+      notify.success(`Weigh slip ${s.slipNo} linked`, [s.docNo, s.gatePassNo].filter(Boolean).join(' · ') || 'Links cleared');
+      onClose();
+    } catch (e) {
+      setServerError(toErrorInfo(e).message);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent title={`Link ${slip.slipNo}`} description={`${slip.vehicleNo} · ${slip.purposeLabel}. Pick the document this truck was weighed for and its gate pass.`}
+        footer={<>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => void save()} loading={pending} disabled={!data}><Link2 /> Save links</Button>
+        </>}>
+        <div className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="wb-doc-type">Document type</Label>
+              <Select id="wb-doc-type" value={docType} options={DOC_TYPES} onChange={(e) => { setDocType(e.target.value as WeighDocType); setDocId(NONE); }} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="wb-doc">Document</Label>
+              <Select id="wb-doc" value={docId} placeholder="None" onChange={(e) => setDocId(e.target.value)}
+                options={docs.map((d) => ({ value: d.id, label: `${d.no}${d.vehicleNo ? ` · ${d.vehicleNo}` : ''}` }))} />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="wb-gp">Gate pass</Label>
+            <Select id="wb-gp" value={gatePassId} placeholder={docId ? 'From the document' : 'None'} onChange={(e) => setGatePassId(e.target.value)}
+              options={passes.map((g) => ({ value: g.id, label: `${g.no}${g.vehicleNo ? ` · ${g.vehicleNo}` : ''}` }))} />
+          </div>
           {serverError && <p role="alert" className="rounded-xl bg-bad-soft px-3 py-2 text-[13px] font-medium text-bad">{serverError}</p>}
         </div>
       </DialogContent>
