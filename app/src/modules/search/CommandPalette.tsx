@@ -4,7 +4,7 @@ import * as D from '@radix-ui/react-dialog';
 import { Command } from 'cmdk';
 import {
   ArrowDown, ArrowUp, Boxes, Building2, ClipboardList, CornerDownLeft, DoorOpen, FileSignature, FileText, LayoutGrid, Loader2,
-  PackageCheck, Receipt, ReceiptText, Search, SearchX, ShoppingBag, Users,
+  PackageCheck, Receipt, ReceiptText, Scale, Search, SearchX, ShoppingBag, Users,
 } from 'lucide-react';
 import { api, useApi, useSession } from '@/api';
 import { StatusChip } from '@/components/StatusChip';
@@ -25,6 +25,7 @@ const ICONS: Record<SearchGroupId, { icon: ComponentType<{ className?: string }>
   bills: { icon: Receipt, tint: 'bg-warn-soft text-warn' },
   quotes: { icon: FileSignature, tint: 'bg-accent/15 text-accent' },
   screens: { icon: LayoutGrid, tint: 'bg-ink/[0.06] text-ink-2' },
+  weighSlips: { icon: Scale, tint: 'bg-info-soft text-info' },
 };
 
 const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
