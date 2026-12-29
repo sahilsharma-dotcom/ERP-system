@@ -70,8 +70,9 @@ describe('MP-18 Recurring vouchers: the sweep', () => {
     expect(list[0].expense!.totals).toMatchObject({ taxable: 40000, cgst: 3600, sgst: 3600, net: 47200 });
 
     const alerts = await api.automations.alerts();
-    expect(alerts.items).toEqual([expect.objectContaining({ ruleId: 'accounts.recurring', link: `/accounts/expense/${list[0].id}` })]);
-    expect(alerts.items[0].message).toContain('Office rent');
+    // (The posted template DE is also a payable now, so it raises its own payment-due alert: look at this rule's only.)
+    expect(alerts.items.filter((a) => a.ruleId === 'accounts.recurring')).toEqual([expect.objectContaining({ link: `/accounts/expense/${list[0].id}` })]);
+    expect(alerts.items.find((a) => a.ruleId === 'accounts.recurring')!.message).toContain('Office rent');
   });
 
   it('TC-MP18-03 a late sweep catches up every missed period once each', async () => {
