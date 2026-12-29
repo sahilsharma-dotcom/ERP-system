@@ -109,5 +109,8 @@ describe('MP-13 Demo data: receipts get slips, tonnage unchanged', () => {
   });
 });
 
-/** Taken from the code before ticket 13 (receipt-held weights) on the same Demo data and clock. */
-const BASELINE = { receipts: 184, netKg: 1840130, weighed: 181, dealerNetKg: 1840130, dealerAcceptedKg: 1721475, approvedTodayKg: 19022, kpis: 2207182256, purchases: 2247582637 };
+/**
+ * Taken from the code before ticket 13 (receipt-held weights) on the same Demo data and clock. `purchases` was re-taken
+ * when the demo gained its payment-hold bill (review fix: the Approved D-04 receipt is now billed); tonnage is unchanged.
+ */
+const BASELINE = { receipts: 184, netKg: 1840130, weighed: 181, dealerNetKg: 1840130, dealerAcceptedKg: 1721475, approvedTodayKg: 19022, kpis: 2207182256, purchases: 4238078382 };

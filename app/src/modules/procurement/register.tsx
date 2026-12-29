@@ -5,6 +5,7 @@ import { registerNav } from '@/app/nav.registry';
 import { registerSeed } from '@/data/seed.registry';
 import { registerApprovalType } from '@/modules/approvals/approval.registry';
 import { buildDealers, buildReceipts } from './seed';
+import { buildDemoPaymentHold } from './demoHold.seed';
 import { SCRAP_RATE, onApproveScrapRate, onRejectScrapRate } from './service';
 import { ScrapRateApprovalDetail } from './components/ScrapRateApprovalDetail';
 import { GateInwardHome } from './pages/GateInwardHome';
@@ -52,3 +53,4 @@ registerNav({ id: 'procurement.nav.weighbridge', path: '/gate/weighbridge', labe
 registerNav({ id: 'procurement.nav.receipts', path: '/procurement/receipts', label: 'Scrap receipts', group: 'procurement', icon: ClipboardList, order: 10,
   badge: async () => (await procurementApi.summary()).stuck });
 registerNav({ id: 'procurement.nav.dealers', path: '/procurement/dealers', label: 'Scrap dealers', group: 'procurement', icon: Users, order: 20 });
+registerSeed({ id: 'procurement.demoPaymentHold', fixture: 'demo', order: 100, build: buildDemoPaymentHold });
