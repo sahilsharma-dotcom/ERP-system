@@ -26,6 +26,7 @@ const ICONS: Record<SearchGroupId, { icon: ComponentType<{ className?: string }>
   quotes: { icon: FileSignature, tint: 'bg-accent/15 text-accent' },
   screens: { icon: LayoutGrid, tint: 'bg-ink/[0.06] text-ink-2' },
   weighSlips: { icon: Scale, tint: 'bg-info-soft text-info' },
+  vouchers: { icon: ReceiptText, tint: 'bg-brand-soft text-brand' },
 };
 
 const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
