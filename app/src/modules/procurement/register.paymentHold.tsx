@@ -5,6 +5,7 @@
  */
 import { registerApprovalType } from '@/modules/approvals/approval.registry';
 import { registerAutomationRule } from '@/modules/automations/rule.registry';
+import { registerHoldType } from '@/modules/tasks/task.registry';
 import { PAYMENT_HOLD } from './paymentHold';
 import { paymentHoldRule } from './paymentHold.rule';
 import { PaymentHoldDetail } from './components/PaymentHoldDetail';
@@ -19,3 +20,6 @@ registerApprovalType({
 });
 
 registerAutomationRule(paymentHoldRule);
+
+// My Next Tasks (ticket 21): the Accountant follows up a held bill; the task opens the bill.
+registerHoldType({ approvalType: PAYMENT_HOLD, roles: ['AC'], link: (a) => `/procurement/bills/${a.refId}` });

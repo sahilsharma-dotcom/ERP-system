@@ -87,4 +87,15 @@ describe('MP-17 Payment hold', () => {
     asRole('PO');
     await expect(api.procurement.recordPayment(b.id, { amount: 1000, mode: 'CASH' })).rejects.toMatchObject({ code: 'PAYMENT_HOLD' });
   });
+
+  it('TC-MP17-15 a payment hold is a task for the Accountant, linking to the bill; approving clears it', async () => {
+    const b = await bill(340000);
+    asRole('AC');
+    const holds = async () => (await api.tasks.next()).find((g) => g.id === 'holds')?.items ?? [];
+    expect(await holds()).toEqual([expect.objectContaining({ title: expect.stringContaining('Payment hold'), link: `/procurement/bills/${b.id}` })]);
+    const [hold] = await holdsOf(b.id);
+    await api.approvals.approve(hold.id);
+    asRole('AC');
+    expect(await holds()).toEqual([]);
+  });
 });

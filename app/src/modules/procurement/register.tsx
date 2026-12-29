@@ -38,7 +38,7 @@ registerRoute({ id: 'procurement.truckIn', path: '/gate/truck-in', element: Truc
 registerRoute({ id: 'procurement.weighbridge', path: '/gate/weighbridge', element: WeighbridgePage, roles: WEIGHBRIDGE_ROLES, plants: PLX, title: 'Weighbridge' });
 registerRoute({ id: 'procurement.weighSlip', path: '/gate/weigh-slip/:id', element: WeighSlipPage, roles: [...WEIGHBRIDGE_ROLES, 'PO', 'GS'], plants: PLX, title: 'Weigh slip' });
 registerRoute({ id: 'procurement.receipts', path: '/procurement/receipts', element: ReceiptsPage, roles: PROCUREMENT_ROLES, plants: PLX, title: 'Scrap receipts' });
-registerRoute({ id: 'procurement.receipt', path: '/procurement/receipts/:id', element: ReceiptDetailPage, roles: PROCUREMENT_ROLES, plants: PLX, title: 'Scrap receipt' });
+registerRoute({ id: 'procurement.receipt', path: '/procurement/receipts/:id', element: ReceiptDetailPage, roles: [...PROCUREMENT_ROLES, 'AC'], plants: PLX, title: 'Scrap receipt' });
 registerRoute({ id: 'procurement.dealers', path: '/procurement/dealers', element: DealersPage, roles: PROCUREMENT_ROLES, plants: PLX, title: 'Scrap dealers' });
 registerRoute({ id: 'procurement.dealer', path: '/procurement/dealers/:id', element: DealerDetailPage, roles: PROCUREMENT_ROLES, plants: PLX, title: 'Dealer' });
 registerRoute({ id: 'procurement.po', path: '/procurement/po/:id', element: PoViewPage, roles: DOC_ROLES, plants: PLX, title: 'Purchase order' });

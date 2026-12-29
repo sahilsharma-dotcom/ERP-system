@@ -25,6 +25,8 @@ import { CostAllocationPanel, allocationFromVoucher, allocationInput, emptyAlloc
 import { RecurringOrigin } from '../components/RecurringBits';
 import type { ExpenseInputType, ExpenseLineInput, Voucher } from '../types';
 import { PendingApprovalButton } from '../components/PendingApprovalList';
+import { MistakeNote, SmartDefaultsNote, SuggestedTag, suggestedProps } from '../components/SmartDefaults';
+import { mistakeWarnings, type SmartDefaults } from '../smartDefaults.logic';
 
 const INPUT_TYPES: { value: ExpenseInputType; label: string }[] = [
   { value: 'GST_INPUT', label: 'GST Input' },
@@ -36,7 +38,19 @@ const YN = [{ value: 'Y', label: 'Y' }, { value: 'N', label: 'N' }];
 interface LineState {
   item: string; hsnSac: string; unit: string; nos: string; recQty: string; billQty: string; rate: string;
   rcm: 'Y' | 'N'; input: 'Y' | 'N'; gstRate: string; packPct: string; discPct: string;
+  /** Fields filled in by smart defaults (ticket 19), until the user changes them. */
+  sug?: ('hsnSac' | 'gstRate')[];
 }
+type LineDefaults = { hsnSac?: string; gstRate?: number };
+const started = (l: LineState) => !!(l.item || l.billQty || l.rate);
+/** A not-yet-started line takes the suggested HSN/SAC and GST rate, marked as suggested. */
+const withDefaults = (l: LineState, d: LineDefaults): LineState => {
+  const sug: NonNullable<LineState['sug']> = [];
+  const next = { ...l };
+  if (d.hsnSac) { next.hsnSac = d.hsnSac; sug.push('hsnSac'); }
+  if (d.gstRate) { next.gstRate = String(d.gstRate); sug.push('gstRate'); }
+  return { ...next, sug };
+};
 const blank = (d: { hsnSac: string; gstRate: number } = { hsnSac: '', gstRate: 0 }): LineState => ({
   item: '', hsnSac: d.hsnSac, unit: '', nos: '', recQty: '', billQty: '', rate: '', rcm: 'N', input: 'Y', gstRate: d.gstRate ? String(d.gstRate) : '', packPct: '', discPct: '',
 });
@@ -120,6 +134,10 @@ export function ExpenseVoucherPage() {
   const [err, setErr] = useState<string>();
   const [pending, setPending] = useState(false);
   const [loadedId, setLoadedId] = useState<string>();
+  // Smart defaults (ticket 19): what was suggested from the party's last voucher, and which fields still hold it.
+  const [partyDefaults, setPartyDefaults] = useState<SmartDefaults>();
+  const [sugDebit, setSugDebit] = useState(false);
+  const [sugAlloc, setSugAlloc] = useState(false);
 
   // Load an Open voucher into the form once.
   const x = existing.data;
@@ -143,30 +161,48 @@ export function ExpenseVoucherPage() {
   const plantState = plant.data?.stateCode ?? '05';
   const calc = useMemo(() => computeExpense(lines.map(toInput), party?.stateCode ?? plantState, plantState, inputType), [lines, party, plantState, inputType]);
 
-  const pickParty = (pid: string) => {
+  const hints = useApi(() => (partyId ? api.accounts.expenseHints(partyId) : Promise.resolve(undefined)), [partyId]);
+  const pickParty = async (pid: string) => {
     setPartyId(pid);
     setCreditId(api.accounts.partyAccountId(pid));
+    if (!pid) return;
+    // Smart defaults from the party's most recent posted voucher; with no history the expense account's defaults apply.
+    const d = (await api.accounts.expenseHints(pid)).defaults;
+    setPartyDefaults(d);
+    if (!d) return;
+    if (d.debitAccountId && (!debitId || sugDebit)) { setDebitId(d.debitAccountId); setSugDebit(true); }
+    setLines((ls) => ls.map((l) => (started(l) ? l : withDefaults(l, d))));
+    if (d.costAllocation && (!allocation.lines.length || sugAlloc)) {
+      setAllocation({ mode: d.costAllocation.mode, lines: d.costAllocation.lines.map((l) => ({ costCentreId: l.costCentreId, value: String(l.value) })) });
+      setSugAlloc(true);
+    }
   };
   const pickDebit = async (aid: string) => {
     setDebitId(aid);
+    setSugDebit(false);
     if (!aid) return;
     const d = await api.accounts.expenseLineDefaults(aid);
     // Lines not yet started take the account's HSN/SAC and GST rate.
-    setLines((ls) => ls.map((l) => (l.item || l.billQty || l.rate ? l : { ...l, hsnSac: d.hsnSac, gstRate: d.gstRate ? String(d.gstRate) : '' })));
+    setLines((ls) => ls.map((l) => (started(l) ? l : withDefaults({ ...l, hsnSac: '', gstRate: '' }, d))));
   };
   const addLine = async () => {
-    const d = debitId ? await api.accounts.expenseLineDefaults(debitId) : undefined;
-    setLines((ls) => [...ls, blank(d)]);
+    const d: LineDefaults | undefined = partyDefaults && (partyDefaults.hsnSac || partyDefaults.gstRate) ? partyDefaults
+      : debitId ? await api.accounts.expenseLineDefaults(debitId) : undefined;
+    setLines((ls) => [...ls, d ? withDefaults(blank(), d) : blank()]);
   };
+  const changeAllocation = (a: typeof allocation) => { setAllocation(a); setSugAlloc(false); };
   // Copy From (ticket 05): lines, accounts and narration of an earlier voucher; Bill No and dates stay as entered.
   const [copyOpen, setCopyOpen] = useState(false);
   const applyCopy = (t: ExpenseTemplate) => {
     setShipFromId(t.shipFromPartyId ?? ''); setDebitId(t.debitAccountId); setCreditId(t.creditAccountId ?? api.accounts.partyAccountId(t.partyId));
     setInputType(t.inputType); setNarration(t.narration ?? ''); setLines(t.lines.map(fromVoucher));
     setExpsOfEmp(t.expsOfEmp ?? ''); setAprovByEmp(t.aprovByEmp ?? '');
+    setSugDebit(false); setSugAlloc(false); setPartyDefaults(undefined);
     setAllocation(t.costAllocation ? { mode: t.costAllocation.mode, lines: t.costAllocation.lines.map((l) => ({ costCentreId: l.costCentreId, value: String(l.value) })) } : emptyAllocation());
   };
-  const set = (i: number, patch: Partial<LineState>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  // Editing a field clears its Suggested mark.
+  const set = (i: number, patch: Partial<LineState>) => setLines((ls) => ls.map((l, j) => (j === i
+    ? { ...l, ...patch, sug: l.sug?.filter((k) => !(k in patch)) } : l)));
 
   const submit = async (post: boolean) => {
     setPending(true);
@@ -197,6 +233,8 @@ export function ExpenseVoucherPage() {
   if (x && x.status !== 'OPEN') return <ErrorState message={`${x.no ?? 'This voucher'} is ${x.status.toLowerCase()} and can no longer be edited`} />;
 
   const t = calc.totals;
+  // Mistake catcher (ticket 19): warnings only, saving is never blocked by them.
+  const warnings = partyId ? mistakeWarnings({ net: t.net, billDate, today: today(), usualNet: hints.data?.usualNet, gstin: hints.data?.gstin, addressStateCode: hints.data?.addressStateCode }) : [];
   const th = 'px-2 py-2.5 text-left';
   return (
     <div className="flex flex-col gap-6">
@@ -208,19 +246,21 @@ export function ExpenseVoucherPage() {
         <Field label="Doc No" htmlFor="de-docno"><Input id="de-docno" value="Auto (on posting)" readOnly disabled /></Field>
         <Field label="Doc Date" htmlFor="de-date" required><Input id="de-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field label="Bill No" htmlFor="de-billno" required><Input id="de-billno" value={billNo} onChange={(e) => setBillNo(e.target.value)} /></Field>
-        <Field label="Bill Date" htmlFor="de-billdate" required><Input id="de-billdate" type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} /></Field>
+        <Field label="Bill Date" htmlFor="de-billdate" required><Input id="de-billdate" type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} /><MistakeNote warnings={warnings} field="billDate" /></Field>
       </Card>
 
       <Card className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="de-billfrom">Bill From<span className="ml-0.5 text-bad">*</span></Label>
-            <Combobox id="de-billfrom" aria-label="Bill From" options={partyOptions} value={partyId} onChange={pickParty} placeholder="Search parties…"
+            <Combobox id="de-billfrom" aria-label="Bill From" options={partyOptions} value={partyId} onChange={(pid) => void pickParty(pid)} placeholder="Search parties…"
               footer={(q, close) => (
                 <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => { close(); setVendorDialog(q); }}><Plus /> Add service vendor</Button>
               )} />
             <Button variant="soft" size="sm" className="self-start" disabled={!partyId} onClick={() => setCopyOpen(true)}>Copy From</Button>
           </div>
+          {partyDefaults && <SmartDefaultsNote voucherNo={partyDefaults.voucherNo} />}
+          <MistakeNote warnings={warnings} field="partyId" />
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-canvas/60 p-3">
             <div className="col-span-2"><Detail label="Address" value={billFrom.data?.address} testId="billfrom-address" /></div>
             <Detail label="GSTIN" value={billFrom.data?.gstin} testId="billfrom-gstin" />
@@ -234,7 +274,7 @@ export function ExpenseVoucherPage() {
             <Select id="de-shipfrom" value={shipFromId} onChange={(e) => setShipFromId(e.target.value)} placeholder="Same as Bill From"
               options={(parties.data ?? []).filter((p) => p.id !== partyId).map((p) => ({ value: p.id, label: `${p.name} · ${stateName(p.stateCode)}` }))} />
           </Field>
-          <Field label="Debit A/c" htmlFor="de-debit" required>
+          <Field label={<>Debit A/c{sugDebit && <SuggestedTag testId="suggested-debit" />}</>} htmlFor="de-debit" required>
             <Select id="de-debit" value={debitId} onChange={(e) => void pickDebit(e.target.value)} placeholder="Pick the expense account" options={expenseOptions} />
           </Field>
           <Field label="Credit A/c" htmlFor="de-credit" required hint="Defaults to the Bill From party">
@@ -281,11 +321,14 @@ export function ExpenseVoucherPage() {
                 <tbody>
                   {lines.map((l, i) => {
                     const c = calc.lines[i];
-                    const cell = (k: keyof LineState, label: string, cls = 'w-20', mode: 'text' | 'decimal' = 'decimal') => (
-                      <td className="px-2 py-2">
-                        <Input aria-label={`${label} line ${i + 1}`} inputMode={mode} className={`${cls} ${mode === 'decimal' ? 'num text-right' : ''}`} value={l[k]} onChange={(e) => set(i, { [k]: e.target.value })} />
-                      </td>
-                    );
+                    const cell = (k: Exclude<keyof LineState, 'sug'>, label: string, cls = 'w-20', mode: 'text' | 'decimal' = 'decimal') => {
+                      const { className: sugCls, ...sug } = suggestedProps(!!l.sug?.includes(k as 'hsnSac'));
+                      return (
+                        <td className="px-2 py-2">
+                          <Input aria-label={`${label} line ${i + 1}`} inputMode={mode} className={`${cls} ${mode === 'decimal' ? 'num text-right' : ''} ${sugCls}`} value={l[k]} onChange={(e) => set(i, { [k]: e.target.value })} {...sug} />
+                        </td>
+                      );
+                    };
                     return (
                       <tr key={i} className="border-b border-line/70">
                         <td className="num px-2 py-2 text-muted">{i + 1}</td>
@@ -334,7 +377,10 @@ export function ExpenseVoucherPage() {
             </dl>
           </Card>
         </TabsContent>
-        <TabsContent value="allocation" className="mt-3"><CostAllocationPanel value={allocation} onChange={setAllocation} taxable={t.taxable} /></TabsContent>
+        <TabsContent value="allocation" className="mt-3">
+          {sugAlloc && <p className="mb-2 text-[12.5px] text-ink-2">Cost split<SuggestedTag testId="suggested-allocation" /></p>}
+          <CostAllocationPanel value={allocation} onChange={changeAllocation} taxable={t.taxable} />
+        </TabsContent>
       </Tabs>
 
       <Card className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
@@ -347,6 +393,7 @@ export function ExpenseVoucherPage() {
       </Card>
 
       <div className="flex flex-wrap items-center justify-end gap-3">
+        <MistakeNote warnings={warnings} field="net" />
         <p className="text-[13.5px] text-ink-2">Net amount <span className="num font-semibold text-ink">{money(t.net)}</span></p>
         {err && <p role="alert" className="text-[13.5px] font-medium text-bad">{err}</p>}
         <Button variant="secondary" onClick={() => void submit(false)} disabled={pending}>Save as Open</Button>
@@ -354,7 +401,7 @@ export function ExpenseVoucherPage() {
       </div>
 
       <CopyFromDialog open={copyOpen} onOpenChange={setCopyOpen} partyId={partyId} partyName={party?.name} onPick={applyCopy} />
-      <AddVendorDialog open={vendorDialog !== null} onOpenChange={(o) => !o && setVendorDialog(null)} initialName={vendorDialog ?? ''} onAdded={pickParty} />
+      <AddVendorDialog open={vendorDialog !== null} onOpenChange={(o) => !o && setVendorDialog(null)} initialName={vendorDialog ?? ''} onAdded={(pid) => void pickParty(pid)} />
     </div>
   );
 }

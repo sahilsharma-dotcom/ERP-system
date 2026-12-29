@@ -4,11 +4,11 @@
 
 **Blocked by:** 04 (Cost centres and cost allocation)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: stories 78–79. Test ids: TC-MP19-xx.
 
-- [ ] Defaults come from the party's most recent posted voucher; a party with no history gets the expense account's defaults
-- [ ] Every defaulted field is visibly marked as suggested and can be changed
-- [ ] Each warning appears inline with its reason and never blocks saving (only the existing duplicate guard blocks)
-- [ ] Pure rules over past vouchers; no AI
+- [x] Defaults come from the party's most recent posted voucher; a party with no history gets the expense account's defaults
+- [x] Every defaulted field is visibly marked as suggested and can be changed
+- [x] Each warning appears inline with its reason and never blocks saving (only the existing duplicate guard blocks)
+- [x] Pure rules over past vouchers; no AI

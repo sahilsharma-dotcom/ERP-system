@@ -1,57 +1,90 @@
 /**
- * The Scrap receipt's weighing creates its weigh slip (ticket 12, expand step). Subscribed to `scrap.statusChanged`
- * in register.links.ts, so it runs inside the weighing transaction: a failure rolls back the weighing too.
- * The receipt keeps its own gross/tare (still the source of truth until ticket 13); the slip mirrors them and reuses the
- * receipt's WS number, so no WBS number is used.
+ * The Scrap receipt's weights live only on its linked weigh slip (ticket 13, contract step after ticket 12).
+ * `procurement/service.ts` recordGross/recordTare call the write helpers inside their own transaction, so a failure
+ * rolls back the weighing too. Every reader of a receipt's gross/tare/net goes through `receiptWeights`/`withWeights`.
+ * The slip uses the WS doc code (PLX/WS/26-27/0001), not the register's WBS.
  */
 import { docNumber } from '@/lib/docNumber';
 import { emit } from '@/lib/events';
 import { istDate, nowIso } from '@/lib/time';
-import { newId, transact, type DbDraft } from '@/store/db';
+import { getDb, newId, type Db, type DbDraft } from '@/store/db';
 import { currentRole } from '@/store/session';
 import type { RoleCode, ScrapReceipt } from '@/types';
 import { slipOfDoc } from './links';
 import type { WeighSlip } from './types';
 
-function grossBy(r: ScrapReceipt): RoleCode {
-  return [...r.history].reverse().find((h) => h.status === 'WEIGHED_GROSS')?.by ?? currentRole();
+/** A Scrap receipt's weights, read from its linked weigh slip. All absent before the gross weighing. */
+export interface ReceiptWeights {
+  gross?: number;
+  grossAt?: string;
+  tare?: number;
+  tareAt?: string;
+  net?: number;
+  /** The linked slip's number (PLX/WS/26-27/0001). */
+  weighSlipNo?: string;
+  weighSlipId?: string;
+}
+/** A Scrap receipt with its weights from the slip: what read operations hand to screens. */
+export type WeighedReceipt = ScrapReceipt & ReceiptWeights;
+
+type AnyDb = Db | DbDraft;
+
+export const receiptSlip = (db: AnyDb, receiptId: string): WeighSlip | undefined => slipOfDoc(db, { type: 'SCRAP_RECEIPT', id: receiptId });
+
+/** The receipt's weights from its slip. An open slip has only the gross (its first weight). */
+export function receiptWeights(db: AnyDb, receiptId: string): ReceiptWeights {
+  const s = receiptSlip(db, receiptId);
+  if (!s) return {};
+  const w: ReceiptWeights = { weighSlipNo: s.slipNo, weighSlipId: s.id };
+  if (s.status === 'COMPLETE') Object.assign(w, { gross: s.gross, grossAt: s.grossAt, tare: s.tare, tareAt: s.tareAt, net: s.net });
+  else Object.assign(w, { gross: s.firstWeight, grossAt: s.firstAt });
+  for (const k of Object.keys(w) as (keyof ReceiptWeights)[]) if (w[k] === undefined) delete w[k];
+  return w;
 }
 
-function openSlip(db: DbDraft, r: ScrapReceipt, gross: number): WeighSlip {
-  const at = r.grossAt ?? nowIso();
+/** The receipt joined with its slip's weights (a fresh object; the stored receipt is not changed). */
+export function withWeights<R extends ScrapReceipt | undefined>(r: R, db: AnyDb = getDb()): R extends ScrapReceipt ? WeighedReceipt : undefined {
+  return (r ? { ...r, ...receiptWeights(db, r.id) } : undefined) as R extends ScrapReceipt ? WeighedReceipt : undefined;
+}
+
+export interface SlipWeighing {
+  kg: number;
+  at?: string;
+  by?: RoleCode;
+}
+
+/** Gross weighing: open the receipt's slip with the gross as its first weight. */
+export function openReceiptSlip(db: DbDraft, r: ScrapReceipt, w: SlipWeighing, opts: { emit?: boolean } = {}): WeighSlip {
+  const at = w.at ?? nowIso();
   const slip: WeighSlip = {
-    id: newId('ws'), plant: r.plant, slipNo: r.weighSlipNo ?? docNumber.next(r.plant, 'WS', new Date(at)), vehicleNo: r.vehicleNo,
-    purpose: 'SCRAP_INWARD', partyId: r.dealerId, firstWeight: gross, firstAt: at, firstBy: grossBy(r), status: 'OPEN', date: istDate(at),
+    id: newId('ws'), plant: r.plant, slipNo: docNumber.next(r.plant, 'WS', new Date(at)), vehicleNo: r.vehicleNo,
+    purpose: 'SCRAP_INWARD', partyId: r.dealerId, firstWeight: w.kg, firstAt: at, firstBy: w.by ?? currentRole(), status: 'OPEN', date: istDate(at),
     gatePassId: r.gatePassId, doc: { type: 'SCRAP_RECEIPT', id: r.id }, origin: 'SCRAP_RECEIPT',
   };
   if (!slip.gatePassId) delete slip.gatePassId;
   db.weighSlips ??= {};
   db.weighSlips[slip.id] = slip;
-  emit('weighSlip.started', { slipId: slip.id });
+  if (opts.emit !== false) emit('weighSlip.started', { slipId: slip.id });
   return db.weighSlips[slip.id] as WeighSlip;
 }
 
-function complete(s: WeighSlip, r: ScrapReceipt, gross: number, tare: number): void {
-  const at = r.tareAt ?? nowIso();
-  Object.assign(s, {
-    secondWeight: tare, secondAt: at, secondBy: currentRole(), gross, tare, net: r.net ?? gross - tare, grossAt: s.firstAt, tareAt: at, status: 'COMPLETE',
-  } satisfies Partial<WeighSlip>);
-  emit('weighSlip.completed', { slipId: s.id });
+/**
+ * Seeds and test builders: give a stored receipt its slip directly (no events, weighed by WB). Call after the receipt's
+ * gatePassId is set. Consumes the receipt's WS number.
+ */
+export function seedReceiptSlip(db: DbDraft, r: ScrapReceipt, w: { gross: number; grossAt: string; tare?: number; tareAt?: string }): WeighSlip {
+  const s = openReceiptSlip(db, r, { kg: w.gross, at: w.grossAt, by: 'WB' }, { emit: false });
+  if (w.tare !== undefined) completeReceiptSlip(s, { kg: w.tare, at: w.tareAt ?? w.grossAt, by: 'WB' }, { emit: false });
+  return s;
 }
 
-/** On gross: open the receipt's slip. On tare: complete it (or create it complete for a receipt weighed before slips existed). */
-export function onScrapWeighed(receiptId: string, status: string): void {
-  if (status !== 'WEIGHED_GROSS' && status !== 'WEIGHED_TARE') return;
-  transact((db) => {
-    const r = db.scrapReceipts[receiptId] as ScrapReceipt | undefined;
-    if (!r || r.gross === undefined) return;
-    const existing = slipOfDoc(db, { type: 'SCRAP_RECEIPT', id: r.id });
-    if (status === 'WEIGHED_GROSS') {
-      if (!existing) openSlip(db, r, r.gross);
-      return;
-    }
-    if (r.tare === undefined) return;
-    if (!existing) complete(openSlip(db, r, r.gross), r, r.gross, r.tare);
-    else if (existing.origin === 'SCRAP_RECEIPT' && existing.status === 'OPEN') complete(existing, r, r.gross, r.tare);
-  });
+/** Tare weighing: complete the receipt's open slip. The caller has checked tare < gross. */
+export function completeReceiptSlip(s: WeighSlip, w: SlipWeighing, opts: { emit?: boolean } = {}): WeighSlip {
+  const at = w.at ?? nowIso();
+  const gross = s.firstWeight;
+  Object.assign(s, {
+    secondWeight: w.kg, secondAt: at, secondBy: w.by ?? currentRole(), gross, tare: w.kg, net: gross - w.kg, grossAt: s.firstAt, tareAt: at, status: 'COMPLETE',
+  } satisfies Partial<WeighSlip>);
+  if (opts.emit !== false) emit('weighSlip.completed', { slipId: s.id });
+  return s;
 }

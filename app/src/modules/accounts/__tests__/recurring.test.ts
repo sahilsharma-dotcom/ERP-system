@@ -3,6 +3,9 @@ import { transact } from '@/store/db';
 import { loadFixture, loadFreshStart } from '@/data/fixtures';
 import { asRole } from '@/test/helpers';
 import type { ExpenseLineInput } from '../types';
+import { quietMorningSummary } from '@/modules/tasks/__tests__/quiet';
+
+beforeEach(() => quietMorningSummary());
 
 const line = (over: Partial<ExpenseLineInput> = {}): ExpenseLineInput =>
   ({ item: 'Office rent', hsnSac: '997212', unit: 'NOS', nos: 1, billQty: 1, rate: 40000, gstRate: 18, rcm: false, input: true, ...over });

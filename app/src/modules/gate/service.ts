@@ -12,6 +12,7 @@ import { isValidVehicleNo, normaliseVehicleNo } from '@/lib/validators';
 import { getDb, newId, transact, type Db } from '@/store/db';
 import { activePlant, currentRole, requireRole } from '@/store/session';
 import { createApproval } from '@/modules/approvals/service';
+import { receiptWeights } from '@/modules/weighbridge/scrapFlow';
 import type { GatePass, GatePassStatus, GatePassType, ReturnableItem, RoleCode, ScrapReceiptStatus } from '@/types';
 import { ExitBlockedError } from './errors';
 import { weightHoldCheck } from '@/modules/sales/weightHold.service';
@@ -124,7 +125,7 @@ export function exitChecklist(gp: GatePass, opts: { sealNo?: string } = {}): Exi
   // INWARD
   if (gp.refType === 'SCRAP_RECEIPT' && gp.refId) {
     const r = db.scrapReceipts[gp.refId];
-    const tare = !!r && (r.tare !== undefined || RECEIPT_FLOW.indexOf(r.status) >= RECEIPT_FLOW.indexOf('WEIGHED_TARE'));
+    const tare = !!r && (receiptWeights(db, r.id).tare !== undefined || RECEIPT_FLOW.indexOf(r.status) >= RECEIPT_FLOW.indexOf('WEIGHED_TARE'));
     return finish('INWARD_SCRAP', [{ key: 'tareWeighed', label: 'Tare weighed', done: tare, missing: 'Tare not weighed' }]);
   }
   if (gp.refType === 'PO') {
