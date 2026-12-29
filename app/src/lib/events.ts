@@ -21,6 +21,7 @@ export interface DomainEvents {
   'approval.decided': { approvalId: string; status: string };
   'weighSlip.started': { slipId: string };
   'weighSlip.completed': { slipId: string };
+  'weighSlip.linked': { slipId: string };
   [custom: string]: Record<string, unknown>;
 }
 
