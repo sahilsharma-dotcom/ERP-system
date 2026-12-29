@@ -14,6 +14,7 @@ import { SOURCE_LINKS } from '../service';
 import { ReceiptDetails } from '../components/ReceiptDetails';
 import type { Voucher } from '../types';
 import { ExpenseDetail } from '../components/ExpenseDetail';
+import { VoucherActions } from '../components/VoucherActions';
 
 const total = (v: Voucher) => v.lines.reduce((s, l) => s + l.debit, 0);
 
@@ -109,6 +110,7 @@ export function VoucherViewPage() {
           </tfoot>
         </table>
       </Card>
+      <VoucherActions v={x} />
     </div>
   );
 }
