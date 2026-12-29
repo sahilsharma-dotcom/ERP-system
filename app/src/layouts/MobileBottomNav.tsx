@@ -4,7 +4,8 @@ import { useSession } from '@/api/session';
 import { visibleNav } from '@/app/nav.registry';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { NavItem, useGroupedNav } from './Sidebar';
+import { NavGroupSection } from './nav/NavGroupSection';
+import { useNavGroups } from './nav/useNavGroups';
 
 /** MobileShell bottom bar (S-00 AC7): first 4 mobile-flagged entries + "More" sheet with everything. */
 export function MobileBottomNav({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -12,7 +13,7 @@ export function MobileBottomNav({ open, onOpenChange }: { open: boolean; onOpenC
   const all = visibleNav(session);
   const flagged = all.filter((n) => n.mobile);
   const primary = (flagged.length ? flagged : all).slice(0, 4);
-  const groups = useGroupedNav();
+  const { groups, toggle } = useNavGroups();
   return (
     <>
       <nav data-testid="bottom-nav" aria-label="Bottom navigation"
@@ -41,12 +42,9 @@ export function MobileBottomNav({ open, onOpenChange }: { open: boolean; onOpenC
       </nav>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent side="bottom" title="All screens">
-          <div className="max-h-[60vh] space-y-4 overflow-y-auto pb-2">
+          <div data-testid="more-sheet" className="max-h-[60vh] space-y-3 overflow-y-auto px-3 pb-2">
             {groups.map((g) => (
-              <div key={g.id}>
-                <div className="eyebrow mb-1 px-3">{g.label}</div>
-                {g.items.map((n) => <NavItem key={n.id} entry={n} onNavigate={() => onOpenChange(false)} />)}
-              </div>
+              <NavGroupSection key={g.id} group={g} onToggle={() => toggle(g.id)} onNavigate={() => onOpenChange(false)} />
             ))}
           </div>
         </DialogContent>

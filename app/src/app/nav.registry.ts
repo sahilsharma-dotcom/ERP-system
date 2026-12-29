@@ -1,4 +1,7 @@
-import type { LucideIcon } from 'lucide-react';
+import {
+  BadgeCheck, BarChart3, Boxes, Database, Factory, FlaskConical, Landmark, LayoutDashboard, ShoppingCart, Truck, Warehouse,
+  type LucideIcon,
+} from 'lucide-react';
 import { createRegistry } from '@/lib/registry';
 import { canAccess, matchRoute } from './routes.registry';
 import type { Session } from '@/types';
@@ -20,6 +23,21 @@ export const NAV_GROUPS: { id: NavGroup; label: string }[] = [
   { id: 'reports', label: 'Reports' },
   { id: 'masters', label: 'Masters' },
 ];
+
+/** Icon on each group's sidebar header (and on its rail button). */
+export const NAV_GROUP_ICONS: Record<NavGroup, LucideIcon> = {
+  overview: LayoutDashboard,
+  gate: Warehouse,
+  procurement: ShoppingCart,
+  production: Factory,
+  quality: FlaskConical,
+  inventory: Boxes,
+  sales: Truck,
+  approvals: BadgeCheck,
+  accounts: Landmark,
+  reports: BarChart3,
+  masters: Database,
+};
 
 export interface NavEntry {
   id: string;
@@ -51,4 +69,14 @@ export function visibleNav(session: Session | null): NavEntry[] {
       return !!r && canAccess(r, session);
     })
     .sort((a, b) => gi(a.group) - gi(b.group) || (a.order ?? 50) - (b.order ?? 50) || a.label.localeCompare(b.label));
+}
+
+/** The entry the current URL belongs to: an exact path match, else the longest path prefix. */
+export function activeNavEntry(entries: NavEntry[], pathname: string): NavEntry | undefined {
+  let best: NavEntry | undefined;
+  for (const n of entries) {
+    const hit = pathname === n.path || pathname.startsWith(n.path.replace(/\/$/, '') + '/');
+    if (hit && (!best || n.path.length > best.path.length)) best = n;
+  }
+  return best;
 }

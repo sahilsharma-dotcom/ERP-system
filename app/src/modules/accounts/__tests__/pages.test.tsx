@@ -7,8 +7,9 @@ const jv = (date: string, amt: number, dr: string, cr: string, narration?: strin
 
 describe('MP-01 Accounts screens', () => {
   it('TC-MP01-12 the Accountant navigation shows Accounts', async () => {
-    renderWithApp('/dashboard', { role: 'AC' });
+    const { user } = renderWithApp('/dashboard', { role: 'AC' });
     const nav = await screen.findByRole('navigation', { name: 'Main' });
+    await user.click(within(nav).getByRole('button', { name: /^Accounts/ }));
     expect(await within(nav).findByRole('link', { name: /chart of accounts/i })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: /account statement/i })).toBeInTheDocument();
     expect(within(nav).getByText('Accounts')).toBeInTheDocument();

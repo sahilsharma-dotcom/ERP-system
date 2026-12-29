@@ -11,6 +11,7 @@ import { emptyDb } from '@/store/schema';
 import type { PlantCode, RoleCode, Session } from '@/types';
 import { AppProviders } from '@/app/AppProviders';
 import { AppRoutes } from '@/app/AppRoutes';
+import { __resetUiPrefs } from '@/layouts/uiPrefs';
 
 export { DEFAULT_NOW } from './constants';
 
@@ -19,6 +20,7 @@ export function resetStore(): void {
   localStorage.clear();
   useAppStore.setState({ db: emptyDb(), session: null, version: 0 });
   load('empty');
+  __resetUiPrefs();
   setSession({ plant: 'PLX', role: 'PH' });
 }
 
