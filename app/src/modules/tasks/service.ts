@@ -11,6 +11,7 @@ import { activePlant, currentRole } from '@/store/session';
 import { pendingForPlant } from '@/modules/approvals/service';
 import { listVouchers } from '@/modules/accounts/service';
 import { billBalance } from '@/modules/procurement/service';
+import { billHoldState, isBillOnHold } from '@/modules/procurement/paymentHold';
 import { openSlips } from '@/modules/weighbridge/service';
 import { ruleSetting } from '@/modules/automations/service';
 import { getAutomationRule } from '@/modules/automations/rule.registry';
@@ -37,8 +38,11 @@ export interface DueBill {
   bucket: PaymentDueBucket;
 }
 
-const unpaidBills = (plant: PlantCode): PurchaseBill[] =>
+const openBills = (plant: PlantCode): PurchaseBill[] =>
   Object.values(getDb().bills ?? {}).filter((b) => b.plant === plant && !!b.scrapReceiptId && b.paymentStatus !== 'PAID');
+
+/** Unpaid bills that can be paid: a bill on payment hold (pending, or its difference rejected) is not due. */
+const unpaidBills = (plant: PlantCode): PurchaseBill[] => openBills(plant).filter((b) => !isBillOnHold(b.id));
 
 /** Unpaid bills of the plant that are overdue or due within `ahead` days of `today`, soonest first. */
 export function dueBills(plant: PlantCode, today: string, ahead: number): DueBill[] {
@@ -91,6 +95,21 @@ function holdTasks(plant: PlantCode, role: RoleCode): NextTask[] {
   });
 }
 
+/** Unpaid bills whose payment hold the Plant Head rejected: stuck until the bill is corrected (the Accountant's to follow up). */
+function blockedBillTasks(plant: PlantCode, role: RoleCode): NextTask[] {
+  if (role !== 'AC') return [];
+  const parties = getDb().parties;
+  return openBills(plant).flatMap((b) => {
+    const h = billHoldState(b.id);
+    if (h.status !== 'REJECTED') return [];
+    return [{
+      id: b.id, title: `Blocked by payment hold · ${b.billNo} · ${parties[b.supplierId]?.name ?? b.supplierId}`,
+      detail: `The Plant Head rejected its difference from the GRN${h.reason ? `: ${h.reason}` : ''}. Correct the bill to pay it.`,
+      link: billLink(b.id), tone: 'bad' as const, at: b.date,
+    }];
+  });
+}
+
 function paymentTasks(plant: PlantCode, today: string): NextTask[] {
   return dueBills(plant, today, daysAhead(plant)).map((d) => ({
     id: d.bill.id, title: `${d.bill.billNo} · ${d.dealerName}`,
@@ -111,7 +130,7 @@ const GROUPS: { id: TaskGroup['id']; label: string; roles?: RoleCode[]; list: (p
   { id: 'vouchers', label: 'Vouchers to finish', roles: ['AC'], list: () => voucherTasks() },
   { id: 'approvals', label: 'Approvals I\'m waiting on', list: (p, r) => (r === 'PH' ? [] : approvalTasks(p, r)) },
   { id: 'payments', label: 'Payments due', roles: ['AC'], list: (p, _r, t) => paymentTasks(p, t) },
-  { id: 'holds', label: 'Holds to resolve', list: (p, r) => holdTasks(p, r) },
+  { id: 'holds', label: 'Holds to resolve', list: (p, r) => [...holdTasks(p, r), ...blockedBillTasks(p, r)] },
   { id: 'weighSlips', label: 'Weigh slips missing a second weight', roles: ['WB'], list: () => weighSlipTasks() },
 ];
 

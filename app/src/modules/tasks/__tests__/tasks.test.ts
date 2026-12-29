@@ -225,3 +225,51 @@ describe('MP-21 Holds from other modules', () => {
     expect((await groupOf('holds'))?.items).toEqual([expect.objectContaining({ title: expect.stringContaining('Weight hold'), link: `/sales/dispatches/${d.id}` })]);
   });
 });
+
+describe('MP-RV Payment holds vs dues', () => {
+  /** A registered dealer's bill billed ₹3,40,000 against a ₹3,34,875 GRN (+1.53%): on payment hold. Due 2026-12-24. */
+  async function heldBill(vehicle = 'UK06AB7001') {
+    dealersOnly();
+    asRole('PH');
+    const { id } = await toApproved({ dealerId: 'D-02', vehicle });
+    return api.procurement.createBill(id, { supplierInvoiceNo: `SP/${vehicle}`, supplierInvoiceDate: '2026-12-23', amount: 340000 });
+  }
+  const holdOf = async (billId: string) => {
+    asRole('PH');
+    return (await api.approvals.list({ type: 'PAYMENT_HOLD' })).find((a) => a.refId === billId)!;
+  };
+
+  it('TC-MPRV-01 a bill on payment hold is not a payment due: no task, no alert, not in the morning summary', async () => {
+    const b = await heldBill();
+    expect((await api.procurement.paymentHold(b.id)).onHold).toBe(true);
+    asRole('AC');
+    expect(await groupOf('payments')).toBeUndefined();
+    await api.automations.run(at('2026-12-24T09:00:00'));
+    await api.automations.run(at('2026-12-26T09:00:00'));
+    expect(await paymentAlerts()).toEqual([]);
+    asRole('PH');
+    const s = (await api.tasks.morningSummary())!;
+    expect(s).toMatchObject({ dueTodayCount: 0, dueTodayAmount: 0, overdueCount: 0, overdueAmount: 0 });
+  });
+
+  it('TC-MPRV-02 once the hold is approved the bill is due again', async () => {
+    const b = await heldBill();
+    await api.approvals.approve((await holdOf(b.id)).id);
+    asRole('AC');
+    expect((await groupOf('payments'))?.items).toEqual([expect.objectContaining({ id: b.id })]);
+  });
+
+  it('TC-MPRV-03 a bill whose hold was rejected is a "Blocked by payment hold" task for the Accountant, linking to the bill', async () => {
+    const b = await heldBill();
+    await api.approvals.reject((await holdOf(b.id)).id, 'Bill rate is above the PO');
+    asRole('AC');
+    expect(await groupOf('payments')).toBeUndefined();
+    const items = (await groupOf('holds'))?.items ?? [];
+    expect(items).toEqual([expect.objectContaining({ id: b.id, link: `/procurement/bills/${b.id}`, tone: 'bad' })]);
+    expect(items[0].title).toContain('Blocked by payment hold');
+    expect(items[0].title).toContain(b.billNo);
+    expect(items[0].detail).toContain('Bill rate is above the PO');
+    asRole('WB');
+    expect(await groupOf('holds')).toBeUndefined();
+  });
+});
