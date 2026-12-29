@@ -8,6 +8,7 @@ import { formatDate, formatINR, formatNumber } from '@/lib/format';
 import { amountInWords, round2 } from '@/lib/gst';
 import { stateName } from '@/lib/gstin';
 import type { Party } from '@/types';
+import { WeighSlipNote } from '@/modules/weighbridge/components/WeighSlipCard';
 
 const Loading = () => <Skeleton className="mx-auto h-[600px] max-w-[210mm] rounded-2xl" />;
 
@@ -72,6 +73,7 @@ export function GrnViewPage() {
         })}
         foot={[['', 'Total', '', '', formatNumber(grn.lines.reduce((a, l) => a + l.qty, 0)), '', formatINR(grn.lines.reduce((a, l) => a + l.qty * l.rate, 0))]]} />
       <p className="mt-3 text-[11.5px] text-ink-2">Stock posted to the {zoneName}, one movement per grade.</p>
+      <WeighSlipNote docType="GRN" docId={grn.id} />
     </PrintDocument>
   );
 }

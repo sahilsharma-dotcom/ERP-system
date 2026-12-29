@@ -1,7 +1,6 @@
 import { api } from '@/api';
 import { asRole } from '@/test/helpers';
-import { transact } from '@/store/db';
-import { postEntries } from '../service';
+import { currentRole } from '@/store/session';
 import type { Voucher } from '../types';
 import { dealersOnly, toApproved } from '@/modules/procurement/__tests__/flow';
 
@@ -22,22 +21,18 @@ async function billFor(dealerId: string, vehicle: string, invNo = 'SP/1') {
     : api.procurement.createBill(id);
 }
 
-/**
- * A posted Direct Expense voucher crediting the party (the DE screen is ticket 02's; only the
- * shape matters here: a POSTED DE voucher whose lines credit the party account).
- */
-function postedExpense(partyId: string, amount: number, no = 'PLX/DE/26-27/0001'): Voucher {
-  return transact((db) => {
-    const id = `vch_de_${no.slice(-4)}`;
-    const lines = [
-      { accountId: std('PURCHASES'), debit: amount, credit: 0 },
-      { accountId: party(partyId), debit: 0, credit: amount },
-    ];
-    const v: Voucher = { id, plant: 'PLX', type: 'DE', no, date: '2026-12-20', status: 'POSTED', lines, createdBy: 'AC', createdAt: '2026-12-20T10:00:00+05:30', postedAt: '2026-12-20T10:00:00+05:30' };
-    db.vouchers[id] = v;
-    postEntries({ plant: 'PLX', date: v.date, source: { type: 'DE', id, no }, entries: lines });
-    return v;
+/** A posted Direct Expense voucher (ticket 02) from the party: ₹10,000 + 18% GST = ₹11,800 owed. */
+async function postedExpense(partyId: string, billNo = 'HV/101'): Promise<Voucher> {
+  const prev = currentRole();
+  asRole('AC');
+  const acc = (await api.accounts.list({ q: 'Repairs' }))[0] ?? (await api.accounts.create({ name: 'Repairs & Maintenance', head: 'EXPENSES' }));
+  const open = await api.accounts.saveExpense({
+    date: '2026-12-20', billNo, billDate: '2026-12-18', partyId, debitAccountId: acc.id, inputType: 'GST_INPUT',
+    lines: [{ item: 'Pump repair', hsnSac: '998719', billQty: 1, rate: 10000, gstRate: 18, rcm: false, input: true }],
   });
+  const v = await api.accounts.postExpense(open.id);
+  asRole(prev);
+  return v;
 }
 
 describe('MP-08 Payment voucher against bills', () => {
@@ -46,12 +41,12 @@ describe('MP-08 Payment voucher against bills', () => {
     const b2 = await billFor('D-02', 'UK06AB1002', 'SP/2');
     await billFor('D-01', 'UK06AB1003'); // another dealer: not listed
     await api.procurement.recordPayment(b2.id, { amount: 1618.75, mode: 'CASH' });
-    const de = postedExpense('D-02', 11800);
+    const de = await postedExpense('D-02');
 
     asRole('AC');
     const items = await api.accounts.openItems('D-02');
     expect(items).toEqual([
-      expect.objectContaining({ type: 'DE', id: de.id, no: 'PLX/DE/26-27/0001', total: 11800, adjusted: 0, outstanding: 11800 }),
+      expect.objectContaining({ type: 'DE', id: de.id, no: 'PLX/DE/26-27/0001', billRef: 'HV/101', total: 11800, adjusted: 0, outstanding: 11800 }),
       expect.objectContaining({ type: 'PB', id: b1.id, no: b1.billNo, total: PB_TOTAL, adjusted: 0, outstanding: PB_TOTAL }),
       expect.objectContaining({ type: 'PB', id: b2.id, no: b2.billNo, total: PB_TOTAL, adjusted: 1618.75, outstanding: 350000 }),
     ]);
@@ -115,7 +110,7 @@ describe('MP-08 Payment voucher against bills', () => {
   it('TC-MP08-05 one record of money out: a voucher across two bills and an expense is one PV with one posting set', async () => {
     const b1 = await billFor('D-02', 'UK06AB1001', 'SP/1');
     const b2 = await billFor('D-02', 'UK06AB1002', 'SP/2');
-    const de = postedExpense('D-02', 11800);
+    const de = await postedExpense('D-02');
     asRole('AC');
     const v = await api.accounts.createPayment({
       partyId: 'D-02', date: '2026-12-23', mode: 'UPI', reference: 'UPI-31', amount: 500000,
@@ -138,7 +133,7 @@ describe('MP-08 Payment voucher against bills', () => {
   });
 
   it('TC-MP08-06 a cash voucher on account needs no reference and credits Cash; an expense can be paid in part', async () => {
-    const de = postedExpense('D-02', 11800);
+    const de = await postedExpense('D-02');
     asRole('AC');
     const v = await api.accounts.createPayment({ partyId: 'D-02', date: '2026-12-23', mode: 'CASH', amount: 5000, adjustments: [{ type: 'DE', id: de.id, amount: 3000 }] });
     expect(v.payment).toMatchObject({ accountId: std('CASH'), onAccount: 2000 });

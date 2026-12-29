@@ -20,6 +20,7 @@ import { BillStep } from '../components/BillStep';
 import { GstBadge, Metric, Stat } from '../components/bits';
 import { totalAccepted } from '../logic';
 import type { ReceiptDetail } from '../service';
+import { WeighSlipCard } from '@/modules/weighbridge/components/WeighSlipCard';
 
 /** S-12 AC1: the receipt detail with its 8-step stepper; each step's panel below. */
 export function ReceiptDetailPage() {
@@ -59,6 +60,7 @@ export function ReceiptDetailPage() {
         <aside className="flex flex-col gap-6">
           <Summary d={data} />
           <Documents d={data} />
+          <WeighSlipCard docType="SCRAP_RECEIPT" docId={data.receipt.id} />
           <Timeline d={data} />
         </aside>
       </div>

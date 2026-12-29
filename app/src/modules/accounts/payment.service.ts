@@ -57,7 +57,7 @@ function partyItems(partyId: string): OpenItem[] {
       const total = expenseOwed(v, acc);
       if (total <= 0) return undefined;
       const adjusted = expenseAdjusted(v.id);
-      const billRef = (v as { expense?: { billNo?: string } }).expense?.billNo;
+      const billRef = v.expense?.billNo;
       return { type: 'DE', id: v.id, no: v.no ?? v.id, date: v.date, billRef, total, adjusted, outstanding: round2(total - adjusted) };
     })
     .filter((x): x is OpenItem => !!x);
