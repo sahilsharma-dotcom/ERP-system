@@ -1,6 +1,6 @@
 /**
  * Weigh slip links (Maharishi parity, ticket 12): what a slip can point at, read from the owning modules' collections.
- * Store reads only; the link writes live in service.ts and the Scrap receipt hook in scrapFlow.ts.
+ * Store reads only; the link writes live in service.ts and the Scrap receipt's slip in scrapFlow.ts.
  */
 import { istDate } from '@/lib/time';
 import type { Db, DbDraft } from '@/store/db';

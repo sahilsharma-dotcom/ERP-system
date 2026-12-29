@@ -1,5 +1,5 @@
 import { api } from '@/api';
-import { getDb, transact } from '@/store/db';
+import { getDb } from '@/store/db';
 import { asRole, loadFixture } from '@/test/helpers';
 import { dealersOnly, toAtGate, toTare, toUnloaded } from '@/modules/procurement/__tests__/flow';
 import { confirmedSO, dispatchFifo } from '@/modules/sales/__tests__/fulfil.helpers';
@@ -34,16 +34,6 @@ describe('MP-12 Weigh slip links: the Scrap receipt creates its slip', () => {
     await expect(api.weighbridge.recordSecond(slip.id, 6200)).rejects.toMatchObject({ code: 'INVALID_TRANSITION' });
     await expect(api.weighbridge.link(slip.id, { doc: null })).rejects.toMatchObject({ code: 'INVALID_TRANSITION' });
     expect((await api.weighbridge.slip(slip.id)).status).toBe('OPEN');
-  });
-
-  it('TC-MP12-04 a receipt weighed before this change (no slip) gets a complete slip at tare', async () => {
-    const id = await toAtGate();
-    await api.procurement.recordGross(id, 18450);
-    transact((db) => { db.weighSlips = {}; });
-    await api.procurement.markUnloaded(id);
-    await api.procurement.recordTare(id, 6200);
-    const slip = await api.weighbridge.slipFor('SCRAP_RECEIPT', id);
-    expect(slip).toMatchObject({ slipNo: 'PLX/WS/26-27/0001', status: 'COMPLETE', gross: 18450, tare: 6200, net: 12250 });
   });
 
   it('TC-MP12-05 a slip cannot be linked by hand to a receipt that has not been weighed', async () => {

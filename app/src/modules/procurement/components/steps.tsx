@@ -7,6 +7,7 @@ import { formatKg, formatNumber } from '@/lib/format';
 import { notify } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import type { Deduction, ScrapReceipt } from '@/types';
+import type { WeighedReceipt } from '@/modules/weighbridge/scrapFlow';
 import { SCRAP_GRADES, acceptedKg, defaultDeduction, sortingVariance } from '../logic';
 import { GRADE_COLOR } from './grades';
 import { num } from './bits';
@@ -36,7 +37,7 @@ export function PanelShell({ title, subtitle, icon, children, locked, actions }:
 export const Swatch = ({ gradeId }: { gradeId: string }) => <span className="size-3 shrink-0 rounded-full ring-2 ring-white" style={{ background: GRADE_COLOR[gradeId] ?? '#94a3b8' }} />;
 
 // ───────── S-12 Sorting ─────────
-export function SortingStep({ receipt, gradeNames, tolerancePct, readOnly }: { receipt: ScrapReceipt; gradeNames: Record<string, string>; tolerancePct: number; readOnly: boolean }) {
+export function SortingStep({ receipt, gradeNames, tolerancePct, readOnly }: { receipt: WeighedReceipt; gradeNames: Record<string, string>; tolerancePct: number; readOnly: boolean }) {
   const [kg, setKg] = useState<Record<string, string>>(() =>
     Object.fromEntries(SCRAP_GRADES.map((g) => { const l = receipt.lines.find((x) => x.gradeId === g); return [g, l ? String(l.sortedKg) : '']; })));
   const save = useSubmit();

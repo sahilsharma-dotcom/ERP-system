@@ -367,13 +367,8 @@ export interface ScrapReceipt {
   photoRef?: string;
   gatePassId: string;
   inAt: string;
-  gross?: number;
-  grossAt?: string;
-  weighSlipNo?: string;
+  // Gross, tare and net live only on the linked weigh slip (ticket 13): read them via weighbridge/scrapFlow receiptWeights().
   unloadedAt?: string;
-  tare?: number;
-  tareAt?: string;
-  net?: number;
   lines: ScrapGradeLine[];
   approvalId?: string;
   poId?: string;

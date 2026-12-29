@@ -2,6 +2,7 @@
 import { getDb, newId, transact } from '@/store/db';
 import { activePlant } from '@/store/session';
 import { addDays, istAt, nowIso, today } from '@/lib/time';
+import { seedReceiptSlip } from '@/modules/weighbridge/scrapFlow';
 import type { ApprovalItem, Dispatch, GatePass, Invoice, PurchaseOrder, SalesOrder, ScrapReceipt, ScrapReceiptStatus } from '@/types';
 
 let seq = 0;
@@ -26,10 +27,10 @@ export function addScrapReceipt(status: ScrapReceiptStatus, vehicleNo = 'UK06AB1
   const receipt = transact((db) => {
     const r: ScrapReceipt = {
       id: srId, plant: activePlant(), receiptNo: no('SR'), status, statusAt: inAt, dealerId: 'D-01', vehicleNo, driverName: 'Ramesh Kumar',
-      driverMobile: '9876543210', materialType: 'PET bales', gatePassId: pass.id, inAt, lines: [], history: [], gross: 18450,
-      ...(opts.tare !== undefined ? { tare: opts.tare } : {}),
+      driverMobile: '9876543210', materialType: 'PET bales', gatePassId: pass.id, inAt, lines: [], history: [],
     };
     db.scrapReceipts[r.id] = r;
+    seedReceiptSlip(db, r, { gross: 18450, grossAt: inAt, tare: opts.tare, tareAt: inAt });
     return r;
   });
   return { pass, receipt };

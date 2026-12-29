@@ -14,6 +14,7 @@ import type {
 } from '@/types';
 import { acceptedKg, defaultDeduction, lineAmount, toPct, weightedAverage } from './logic';
 import { RCM_NOTE } from './service';
+import { receiptWeights, seedReceiptSlip } from '@/modules/weighbridge/scrapFlow';
 
 const PLANT = 'PLX' as const;
 const ITEM = 'PET_BALES';
@@ -219,12 +220,14 @@ export function buildReceipts(db: DbDraft, ctx: SeedContext): void {
     const r: ScrapReceipt = {
       id, plant: PLANT, receiptNo: docNumber.next(PLANT, 'SR', new Date(inIso)), status, statusAt: steps[steps.length - 1][1], dealerId: dealer.id,
       vehicleNo: vehicle(rnd), driverName: pick(rnd, DRIVERS), driverMobile: mobile(rnd), materialType: 'PET bales', gatePassId: '', inAt: inIso,
-      gross: tare + net, grossAt: plusMin(inIso, 15), tare, tareAt: plusMin(inIso, 95), net, lines, totalValue: valueOf(lines), history: hist(steps),
+      lines, totalValue: valueOf(lines), history: hist(steps),
     };
     if (full) {
-      r.weighSlipNo = docNumber.next(PLANT, 'WS', new Date(inIso));
       r.unloadedAt = plusMin(inIso, 75);
       r.gatePassId = gatePass(db, r, plusMin(inIso, 110));
+    }
+    seedReceiptSlip(db, r, { gross: tare + net, grossAt: plusMin(inIso, 15), tare, tareAt: plusMin(inIso, 95) });
+    if (full) {
       const billStatus: PaymentStatus = day >= 3 ? 'PAID' : day === 2 && slot === 0 ? 'PART_PAID' : 'PENDING';
       attachDocs({ db, dealer, r, approvedIso, bill: { dateIso: billIso, status: billStatus } });
     }
@@ -289,19 +292,10 @@ function buildToday(db: DbDraft, ctx: SeedContext, rnd: Rng): void {
       vehicleNo: s.vehicle, driverName: s.driver, driverMobile: mobile(rnd), materialType: 'PET bales', gatePassId: '', inAt: s.inIso, lines, history: hist(steps),
     };
     if (s.approxQty) r.approxQty = s.approxQty;
-    if (s.gross) {
-      r.gross = s.gross;
-      r.grossAt = stepAt('WEIGHED_GROSS');
-      r.weighSlipNo = docNumber.next(PLANT, 'WS', new Date(s.inIso));
-    }
     if (stepAt('UNLOADED')) r.unloadedAt = stepAt('UNLOADED');
-    if (s.tare) {
-      r.tare = s.tare;
-      r.tareAt = stepAt('WEIGHED_TARE');
-      r.net = s.gross! - s.tare;
-    }
     if (s.rates) r.totalValue = valueOf(lines);
     r.gatePassId = gatePass(db, r, s.outMin ? plusMin(s.inIso, s.outMin) : undefined);
+    if (s.gross) seedReceiptSlip(db, r, { gross: s.gross, grossAt: stepAt('WEIGHED_GROSS')!, tare: s.tare, tareAt: stepAt('WEIGHED_TARE') });
     db.scrapReceipts[r.id] = r;
 
     if (approved) {
@@ -330,7 +324,7 @@ function pendingApproval(db: DbDraft, r: ScrapReceipt, dealer: Party, raisedIso:
   const ap: ApprovalItem = {
     id: newId('ap'), plant: PLANT, type: 'SCRAP_RATE', title: `Scrap rate · ${dealer.name} · ${r.vehicleNo}`, refType: 'SCRAP_RECEIPT', refId: r.id, refNo: r.receiptNo,
     raisedBy: 'PO', raisedAt: raisedIso, keyValue: r.totalValue ?? 0, keyValueKind: 'INR', status: rejectedIso ? 'REJECTED' : 'PENDING',
-    payload: { receiptId: r.id, receiptNo: r.receiptNo, dealerName: `${dealer.name}, ${dealer.town}`, dealerRegistered: dealer.gstRegistered, vehicleNo: r.vehicleNo, netKg: r.net ?? 0, thresholdPct: 5, gstRate: 5, lines, total: r.totalValue ?? 0 },
+    payload: { receiptId: r.id, receiptNo: r.receiptNo, dealerName: `${dealer.name}, ${dealer.town}`, dealerRegistered: dealer.gstRegistered, vehicleNo: r.vehicleNo, netKg: receiptWeights(db, r.id).net ?? 0, thresholdPct: 5, gstRate: 5, lines, total: r.totalValue ?? 0 },
     originalValues: { rates: Object.fromEntries(lines.map((l) => [l.gradeId, l.rate])) },
   };
   if (rejectedIso) Object.assign(ap, { decidedBy: 'PH', decidedAt: rejectedIso, reason: 'Clear rate too high against today’s market — re-rate near ₹32' });
