@@ -19,6 +19,8 @@ export interface DomainEvents {
   'dispatch.created': { dispatchId: string; soId: string };
   'invoice.created': { invoiceId: string; soId?: string };
   'approval.decided': { approvalId: string; status: string };
+  /** A payment was added to a Purchase bill; `index` is its position in `bill.payments`. */
+  'bill.paymentRecorded': { billId: string; index: number };
   [custom: string]: Record<string, unknown>;
 }
 

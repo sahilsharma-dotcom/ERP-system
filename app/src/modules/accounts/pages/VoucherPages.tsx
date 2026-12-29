@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/misc';
 import { formatDate, formatNumber } from '@/lib/format';
 import { amt, VOUCHER_TYPE_LABELS } from '../components/bits';
+import { SOURCE_LINKS } from '../service';
 import type { Voucher } from '../types';
 
 const total = (v: Voucher) => v.lines.reduce((s, l) => s + l.debit, 0);
@@ -73,6 +74,7 @@ export function VoucherViewPage() {
         subtitle={<span className="inline-flex items-center gap-2">{formatDate(x.date)} <StatusChip status={x.status} /></span>}
         breadcrumbs={[{ label: 'Vouchers', to: '/accounts/vouchers' }, { label: x.no ?? 'Draft' }]} />
       {x.narration && <Card className="p-4 text-[14px] text-ink-2">{x.narration}</Card>}
+      {x.origin && <OriginLine origin={x.origin} />}
       <Card className="overflow-hidden">
         <table className="w-full border-collapse text-[13.5px]">
           <thead>
@@ -104,5 +106,16 @@ export function VoucherViewPage() {
         </table>
       </Card>
     </div>
+  );
+}
+
+/** "Against PLX/PB/26-27/0001": the document a voucher was raised from (ticket 06). */
+function OriginLine({ origin }: { origin: NonNullable<Voucher['origin']> }) {
+  const href = SOURCE_LINKS[origin.type]?.(origin.id);
+  const label = origin.no ?? origin.id;
+  return (
+    <p className="text-[13.5px] text-ink-2" data-testid="voucher-origin">
+      Against {href ? <Link to={href} className="num font-medium text-brand hover:underline">{label}</Link> : <span className="num">{label}</span>}
+    </p>
   );
 }

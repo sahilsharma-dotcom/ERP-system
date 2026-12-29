@@ -43,7 +43,7 @@ registerRoute({ id: 'procurement.dealers', path: '/procurement/dealers', element
 registerRoute({ id: 'procurement.dealer', path: '/procurement/dealers/:id', element: DealerDetailPage, roles: PROCUREMENT_ROLES, plants: PLX, title: 'Dealer' });
 registerRoute({ id: 'procurement.po', path: '/procurement/po/:id', element: PoViewPage, roles: DOC_ROLES, plants: PLX, title: 'Purchase order' });
 registerRoute({ id: 'procurement.grn', path: '/procurement/grn/:id', element: GrnViewPage, roles: DOC_ROLES, plants: PLX, title: 'GRN' });
-registerRoute({ id: 'procurement.bill', path: '/procurement/bills/:id', element: BillViewPage, roles: DOC_ROLES, plants: PLX, title: 'Purchase bill' });
+registerRoute({ id: 'procurement.bill', path: '/procurement/bills/:id', element: BillViewPage, roles: [...DOC_ROLES, 'AC'], plants: PLX, title: 'Purchase bill' });
 
 registerNav({ id: 'procurement.nav.gateInward', path: '/gate/inward', label: 'Scrap truck IN', group: 'gate', icon: Truck, order: 20, mobile: true,
   badge: async () => (await gateInwardApi.insideScrap()).length });

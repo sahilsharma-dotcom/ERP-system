@@ -58,6 +58,8 @@ export interface Voucher {
   createdBy: RoleCode;
   createdAt: string;
   postedAt?: string;
+  /** The document this voucher was raised from, e.g. the Purchase bill a recorded payment belongs to (ticket 06). */
+  origin?: SourceRef & { paymentIndex?: number };
 }
 
 /** The document a posting set belongs to. `type` is a voucher type or another document type (PB, SIV, INV, SINV...). */
