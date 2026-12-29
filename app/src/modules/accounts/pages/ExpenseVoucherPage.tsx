@@ -22,6 +22,7 @@ import { computeExpense } from '../expense.logic';
 import { CopyFromDialog } from '../components/CopyFromDialog';
 import type { ExpenseTemplate } from '../voucher.actions.service';
 import type { ExpenseInputType, ExpenseLineInput, Voucher } from '../types';
+import { PendingApprovalButton } from '../components/PendingApprovalList';
 
 const INPUT_TYPES: { value: ExpenseInputType; label: string }[] = [
   { value: 'GST_INPUT', label: 'GST Input' },
@@ -109,6 +110,8 @@ export function ExpenseVoucherPage() {
   const [creditId, setCreditId] = useState('');
   const [inputType, setInputType] = useState<ExpenseInputType>('GST_INPUT');
   const [narration, setNarration] = useState('');
+  const [expsOfEmp, setExpsOfEmp] = useState('');
+  const [aprovByEmp, setAprovByEmp] = useState('');
   const [lines, setLines] = useState<LineState[]>([blank()]);
   const [vendorDialog, setVendorDialog] = useState<string | null>(null);
   const [err, setErr] = useState<string>();
@@ -124,6 +127,7 @@ export function ExpenseVoucherPage() {
     setDate(x.date); setBillNo(e.billNo); setBillDate(e.billDate); setPartyId(e.billFrom.partyId); setShipFromId(e.shipFrom?.partyId ?? '');
     setDebitId(e.debitAccountId); setCreditId(e.creditAccountId); setInputType(e.inputType); setNarration(x.narration ?? '');
     setLines(e.lines.map(fromVoucher));
+    setExpsOfEmp(e.expsOfEmp ?? ''); setAprovByEmp(e.aprovByEmp ?? '');
   }, [x, loadedId]);
 
   const party = useMemo(() => (parties.data ?? []).find((p) => p.id === partyId), [parties.data, partyId]);
@@ -164,11 +168,12 @@ export function ExpenseVoucherPage() {
     try {
       const v = await api.accounts.saveExpense({
         id: loadedId, date, billNo, billDate, partyId, shipFromPartyId: shipFromId || undefined, debitAccountId: debitId,
-        creditAccountId: creditId || undefined, inputType, narration, lines: lines.filter((l) => l.item || l.billQty || l.rate).map(toInput),
+        creditAccountId: creditId || undefined, inputType, narration, expsOfEmp, aprovByEmp, lines: lines.filter((l) => l.item || l.billQty || l.rate).map(toInput),
       });
       if (post) {
         const p = await api.accounts.postExpense(v.id);
-        notify.success('Direct expense posted', p.no);
+        if (p.status === 'PENDING_APPROVAL') notify.info('Sent for Plant Head approval', 'Above the plant\'s approval threshold');
+        else notify.success('Direct expense posted', p.no);
       } else {
         notify.success('Saved as Open', `Bill ${v.expense?.billNo}`);
       }
@@ -189,7 +194,7 @@ export function ExpenseVoucherPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Accounts" title="Direct expense" subtitle="Vendor bills that aren't stock purchases: hotel, freight, repairs and similar spends."
-        breadcrumbs={[{ label: 'Vouchers', to: '/accounts/vouchers' }, { label: id ? 'Open voucher' : 'New direct expense' }]} />
+        breadcrumbs={[{ label: 'Vouchers', to: '/accounts/vouchers' }, { label: id ? 'Open voucher' : 'New direct expense' }]} actions={<PendingApprovalButton />} />
 
       <Card className="grid grid-cols-1 gap-4 p-4 md:grid-cols-4">
         <Field label="Doc No" htmlFor="de-docno"><Input id="de-docno" value="Auto (on posting)" readOnly disabled /></Field>
@@ -321,6 +326,11 @@ export function ExpenseVoucherPage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Card className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
+        <Field label="Exps of Emp" htmlFor="de-expsofemp" hint="The employee whose expense this is"><Input id="de-expsofemp" value={expsOfEmp} onChange={(e) => setExpsOfEmp(e.target.value)} /></Field>
+        <Field label="Aprov by Emp" htmlFor="de-aprovbyemp" hint="The employee who approved it"><Input id="de-aprovbyemp" value={aprovByEmp} onChange={(e) => setAprovByEmp(e.target.value)} /></Field>
+      </Card>
 
       <Card className="p-4">
         <Field label="Narration" htmlFor="de-narration"><Textarea id="de-narration" rows={1} value={narration} onChange={(e) => setNarration(e.target.value)} /></Field>
