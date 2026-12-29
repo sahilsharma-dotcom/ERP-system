@@ -244,6 +244,8 @@ export function copyFrom(sourceId: string): ExpenseTemplate {
     ...structuredClone(extras),
     partyId: x.billFrom.partyId, shipFromPartyId: x.shipFrom?.partyId, debitAccountId: x.debitAccountId, creditAccountId: x.creditAccountId,
     inputType: x.inputType, narration: v.narration, lines: structuredClone(lines),
+    // Cost allocation (ticket 04) is stored on the voucher, not the expense: carry it as typed (mode + values).
+    costAllocation: v.costAllocation ? { mode: v.costAllocation.mode, lines: v.costAllocation.lines.map((l) => ({ costCentreId: l.costCentreId, value: l.value })) } : undefined,
   };
   for (const k of Object.keys(t)) if (t[k] === undefined) delete t[k];
   return t;
