@@ -19,6 +19,7 @@ import { notify } from '@/lib/notify';
 import { today } from '@/lib/time';
 import { HEAD_LABELS } from '../components/bits';
 import { computeExpense } from '../expense.logic';
+import { RecurringOrigin } from '../components/RecurringBits';
 import type { ExpenseInputType, ExpenseLineInput, Voucher } from '../types';
 
 const INPUT_TYPES: { value: ExpenseInputType; label: string }[] = [
@@ -182,6 +183,7 @@ export function ExpenseVoucherPage() {
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Accounts" title="Direct expense" subtitle="Vendor bills that aren't stock purchases: hotel, freight, repairs and similar spends."
         breadcrumbs={[{ label: 'Vouchers', to: '/accounts/vouchers' }, { label: id ? 'Open voucher' : 'New direct expense' }]} />
+      {id && <RecurringOrigin voucherId={id} />}
 
       <Card className="grid grid-cols-1 gap-4 p-4 md:grid-cols-4">
         <Field label="Doc No" htmlFor="de-docno"><Input id="de-docno" value="Auto (on posting)" readOnly disabled /></Field>

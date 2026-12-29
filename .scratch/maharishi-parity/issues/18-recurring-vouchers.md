@@ -4,11 +4,11 @@
 
 **Blocked by:** 02 (Direct Expense voucher), 16 (Automations foundation)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: story 76. Test ids: TC-MP18-xx.
 
-- [ ] A recurring definition stores party, accounts, lines, allocation, frequency (monthly/quarterly) and day; it can be paused or ended
-- [ ] The sweep drafts exactly one Open voucher per definition per period, even if run repeatedly or late (catches up missed periods once each)
-- [ ] The drafted voucher shows it came from a recurring definition, and the Bill No is left for the Accountant
-- [ ] Recurring definitions survive Fresh start
+- [x] A recurring definition stores party, accounts, lines, allocation, frequency (monthly/quarterly) and day; it can be paused or ended
+- [x] The sweep drafts exactly one Open voucher per definition per period, even if run repeatedly or late (catches up missed periods once each)
+- [x] The drafted voucher shows it came from a recurring definition, and the Bill No is left for the Accountant
+- [x] Recurring definitions survive Fresh start

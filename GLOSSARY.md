@@ -215,6 +215,10 @@ _Avoid_: Journal entry, adjustment
 A **Voucher** booking a vendor bill that isn't a stock purchase (hotel, freight, repairs): Bill From party, Debit A/c (the expense), Credit A/c (the party by default) and item lines with RCM Y/N and Input Y/N. Code DE. A party's Bill No can be booked once per financial year.
 _Avoid_: Expense entry, petty bill
 
+**Recurring voucher**:
+A **Direct expense** template (rent, electricity, security contract) with a frequency (monthly or quarterly) and a day of month. On each due date the automation sweep drafts it as an Open voucher, once per period, with the Bill No left for the Accountant. It can be paused or ended, and it survives Fresh start.
+_Avoid_: Standing order, scheduled voucher
+
 **Posting**:
 One debit or credit line in an **Account**, derived from a posted **Voucher** or other document and never edited. Every set of postings balances.
 _Avoid_: Ledger entry, line item
