@@ -13,7 +13,8 @@ import { getDb, newId, transact, type Db, type DbDraft } from '@/store/db';
 import { activePlant, currentRole, requireRole } from '@/store/session';
 import type { RoleCode } from '@/types';
 import { grossTare, PURPOSES, purposeLabel, validateFee, validateWeight } from './logic';
-import type { WeighPurpose, WeighSlip, WeighSlipStatus } from './types';
+import type { WeighDocRef, WeighDocType, WeighPurpose, WeighSlip, WeighSlipStatus } from './types';
+import { allDocs, docInfo, gatePassTargets, linkFields, slipOfDoc, type LinkTarget } from './links';
 
 /**
  * Document type for register slips: PLX/WBS/26-27/0001, per plant and FY.
@@ -95,6 +96,7 @@ export function recordSecond(id: string, kg: number): WeighSlip {
   return transact((db) => {
     const s = slipDraft(db, id);
     if (s.status !== 'OPEN') throw new InvalidTransitionError(`Weigh slip ${s.slipNo} already has both weights`);
+    if (s.origin === 'SCRAP_RECEIPT') throw new InvalidTransitionError(`Weigh slip ${s.slipNo} belongs to a Scrap receipt: capture its tare in the scrap weighbridge queue`);
     const at = nowIso();
     const { gross, tare, net, grossFirst } = grossTare(s.firstWeight, second);
     Object.assign(s, {
@@ -124,10 +126,16 @@ export interface SlipView extends WeighSlip {
   partyName?: string;
   /** The person who captured the last weight. */
   operatorName: string;
+  /** Linked gate pass no. */
+  gatePassNo?: string;
+  /** Linked document: number, type label and detail page. */
+  docNo?: string;
+  docLabel?: string;
+  docPath?: string;
 }
 
 const view = (s: WeighSlip, db: Db = getDb()): SlipView => ({
-  ...s, purposeLabel: purposeLabel(s.purpose), partyName: partyLabel(s, db), operatorName: rolePerson(s.secondBy ?? s.firstBy),
+  ...s, purposeLabel: purposeLabel(s.purpose), partyName: partyLabel(s, db), operatorName: rolePerson(s.secondBy ?? s.firstBy), ...linkFields(s, db),
 });
 
 export interface RegisterFilter {
@@ -151,7 +159,7 @@ export function register(f: RegisterFilter = {}): SlipView[] {
     .filter((s) => !f.status || f.status === 'ALL' || s.status === f.status)
     .filter((s) => !f.purpose || s.purpose === f.purpose)
     .map((s) => view(s, db))
-    .filter((s) => !q || `${s.slipNo}${s.vehicleNo}${s.partyName ?? ''}`.replace(/\s+/g, '').toUpperCase().includes(q))
+    .filter((s) => !q || `${s.slipNo}${s.vehicleNo}${s.partyName ?? ''}${s.docNo ?? ''}`.replace(/\s+/g, '').toUpperCase().includes(q))
     .sort((a, b) => b.firstAt.localeCompare(a.firstAt) || b.id.localeCompare(a.id, undefined, { numeric: true }));
 }
 
@@ -166,4 +174,78 @@ export function slip(id: string): SlipView {
 export function openSlips(): SlipView[] {
   const db = getDb();
   return slipsOf(db).filter((s) => s.status === 'OPEN').sort((a, b) => a.firstAt.localeCompare(b.firstAt)).map((s) => view(s, db));
+}
+
+// ─────────────────────────── Links (ticket 12) ───────────────────────────
+
+/** Who may link a slip to its gate pass and document: the weighbridge, and Sales/Dispatch from the Dispatch page. */
+export const LINK_ROLES: RoleCode[] = ['WB', 'PH', 'SD'];
+
+export interface LinkInput {
+  /** The document by type and id; `null` clears the link; omitted keeps it. */
+  doc?: WeighDocRef | null;
+  /** The gate pass; `null` clears it; omitted keeps it (or takes the document's gate pass when linking one). */
+  gatePassId?: string | null;
+}
+
+/**
+ * Link a slip to a Gate pass and/or one document. One slip per document. Linking a document also fills the slip's
+ * gate pass and party from it when the slip has none. Slips created by the Scrap receipt flow cannot be relinked.
+ */
+export function link(id: string, input: LinkInput): SlipView {
+  requireRole(...LINK_ROLES);
+  return transact((db) => {
+    const s = slipDraft(db, id);
+    if (s.origin === 'SCRAP_RECEIPT') throw new InvalidTransitionError(`Weigh slip ${s.slipNo} belongs to its Scrap receipt; its links follow the receipt`);
+    if (input.gatePassId === null) delete s.gatePassId;
+    else if (input.gatePassId !== undefined) {
+      const gp = db.gatePasses[input.gatePassId];
+      if (!gp || gp.plant !== s.plant) throw new NotFoundError(`Gate pass ${input.gatePassId} not found`);
+      s.gatePassId = gp.id;
+    }
+    if (input.doc === null) delete s.doc;
+    else if (input.doc !== undefined) {
+      const ref: WeighDocRef = { type: input.doc.type, id: input.doc.id };
+      const d = docInfo(db, ref, s.plant);
+      if (!d) throw new NotFoundError(`${ref.type} ${ref.id} not found`);
+      if (ref.type === 'SCRAP_RECEIPT' && db.scrapReceipts[ref.id].gross === undefined) {
+        throw new ValidationError(`${d.no} gets its weigh slip when it is weighed in the scrap weighbridge queue`, { field: 'doc' });
+      }
+      const other = slipOfDoc(db, ref);
+      if (other && other.id !== s.id) throw new ValidationError(`${d.no} is already linked to weigh slip ${other.slipNo}`, { field: 'doc', slipId: other.id });
+      s.doc = ref;
+      if (input.gatePassId === undefined && !s.gatePassId && d.gatePassId) s.gatePassId = d.gatePassId;
+      if (!s.partyId && !s.partyName && d.partyId) s.partyId = d.partyId;
+    }
+    emit('weighSlip.linked', { slipId: s.id });
+    return view(s, db);
+  });
+}
+
+/** The slip linked to a document at the active plant, or null. */
+export function slipFor(type: WeighDocType, docId: string): SlipView | null {
+  const db = getDb();
+  const s = slipOfDoc(db, { type, id: docId });
+  return s && s.plant === activePlant() ? view(s, db) : null;
+}
+
+/** Slips at the plant with no document linked yet, newest first (for "Link weigh slip" on a document page). */
+export function unlinkedSlips(): SlipView[] {
+  const db = getDb();
+  return slipsOf(db).filter((s) => !s.doc).sort((a, b) => b.firstAt.localeCompare(a.firstAt)).map((s) => view(s, db));
+}
+
+/**
+ * What a slip can be linked to: documents with no slip yet (or linked to `slipId`), and the plant's gate passes.
+ * Scrap receipts not yet weighed are left out (they get their own slip).
+ */
+export function linkTargets(slipId?: string): { documents: LinkTarget[]; gatePasses: LinkTarget[] } {
+  const db = getDb();
+  const plant = activePlant();
+  const documents = allDocs(db, plant).filter((d) => {
+    if (d.type === 'SCRAP_RECEIPT' && db.scrapReceipts[d.id]?.gross === undefined) return false;
+    const s = slipOfDoc(db, { type: d.type as WeighDocType, id: d.id });
+    return !s || s.id === slipId;
+  });
+  return { documents, gatePasses: gatePassTargets(db, plant) };
 }
