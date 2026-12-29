@@ -7,10 +7,11 @@ import { StatusChip } from '@/components/StatusChip';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge, Skeleton } from '@/components/ui/misc';
-import { formatDate, formatINR } from '@/lib/format';
+import { formatDate, formatDateTime, formatINR } from '@/lib/format';
 import { salesApi } from './api';
 import type { InvoiceView } from './invoice.service';
 import { BankBlock, EInvoiceBlock, InvoiceBody } from './components/InvoiceDocument';
+import { CancelInvoiceButton, InvoiceReceiptsCard } from './components/InvoiceMoney';
 
 /** S-75 AC1/2/4: invoice view with the mocked e-invoice fields and links to dispatch, gate pass and SO. */
 export function InvoicePage() {
@@ -25,7 +26,8 @@ export function InvoicePage() {
       <PageHeader eyebrow={inv.kind === 'SCRAP' ? 'Sales · Scrap invoice' : 'Sales · Tax invoice'} title={<span className="num">{inv.invoiceNo}</span>}
         subtitle={<>{data.customer.name} · {formatDate(inv.date)}</>}
         breadcrumbs={[{ label: 'Invoices', to: '/sales/invoices' }, { label: inv.invoiceNo }]}
-        actions={<Button asChild><Link to={`/sales/invoices/${inv.id}/print`}><Printer /> Print A4</Link></Button>} />
+        actions={<><CancelInvoiceButton invoice={inv} onDone={v.reload} /><Button asChild><Link to={`/sales/invoices/${inv.id}/print`}><Printer /> Print A4</Link></Button></>} />
+      {inv.status === 'CANCELLED' && inv.cancelReason && <Card className="border-bad/30 bg-bad-soft p-4 text-[14px] text-ink-2">Cancelled{inv.cancelledAt ? ` ${formatDateTime(inv.cancelledAt)}` : ''}: {inv.cancelReason}</Card>}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="overflow-hidden">
@@ -38,6 +40,7 @@ export function InvoicePage() {
         </Card>
 
         <div className="flex flex-col gap-4">
+          <InvoiceReceiptsCard invoice={inv} />
           {inv.kind === 'TAX' && <Card className="p-4"><div className="eyebrow mb-2">E-invoice</div><EInvoiceBlock v={data} /></Card>}
           <Card className="p-4">
             <div className="eyebrow mb-3">Linked documents</div>

@@ -65,6 +65,8 @@ export const salesApi = {
   invoices: (f?: invoices.InvoiceFilter) => apiCall(() => invoices.invoiceRegister(f)),
   invoice: (id: string) => apiCall(() => invoices.getInvoice(id)),
   invoiceView: (id: string) => apiCall(() => invoices.invoiceView(id)),
+  /** Cancel a Tax invoice with a reason (ticket 07); Accounts reverses its posting. */
+  cancelInvoice: (id: string, reason: string) => apiCall(() => invoices.cancelInvoice(id, reason)),
   // S-76 scrap sales
   scrapBuyers: () => apiCall(() => scrap.listScrapBuyers()),
   scrapYardStock: () => apiCall(() => scrap.scrapYardStock()),
