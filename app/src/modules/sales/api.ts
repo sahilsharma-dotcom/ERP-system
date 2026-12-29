@@ -8,6 +8,7 @@ import * as soStatus from './soStatus.service';
 import * as dispatch from './dispatch.service';
 import * as invoices from './invoice.service';
 import * as scrap from './scrapSale.service';
+import * as weightHold from './weightHold.service';
 import type { SalesOrderStatus } from '@/types';
 
 export const salesApi = {
@@ -72,4 +73,6 @@ export const salesApi = {
   scrapSaleView: (id: string) => apiCall(() => scrap.scrapSaleView(id)),
   /** S-54 dashboard: taxable value of scrap invoices whose passes closed this month. */
   scrapRevenueMTD: () => apiCall(() => scrap.scrapRevenueMTD()),
+  /** Ticket 14: loaded net (weigh slip) vs invoiced weight, and the Gate pass's weight hold. */
+  dispatchWeight: (dispatchId: string) => apiCall(() => weightHold.dispatchWeight(dispatchId)),
 };

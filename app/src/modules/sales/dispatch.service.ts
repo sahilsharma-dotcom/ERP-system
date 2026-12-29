@@ -14,6 +14,7 @@ import { DISPATCHABLE, filterPickable, pendingQty, pickedKg, suggestFIFO, weight
 import { WeightMismatchError } from './fulfil.errors';
 import { liveStatus, refreshSOStatus } from './soStatus.service';
 import type { Dispatch, DispatchPick, GatePass, SalesOrder, SalesOrderStatus } from '@/types';
+import { weightHoldCheck } from './weightHold.service';
 
 export const DISPATCH_ROLES = ['SD', 'PH', 'WB'] as const;
 export const GATE_OUT_ROLES = ['GS', 'PH'] as const;
@@ -319,7 +320,7 @@ export function listSalesGatePasses(f: { type?: GatePass['type'] | GatePass['typ
 }
 
 export interface OutCheckItem {
-  key: 'invoice' | 'eway' | 'seal' | 'approval';
+  key: 'invoice' | 'eway' | 'seal' | 'approval' | 'weight';
   label: string;
   done: boolean;
 }
@@ -342,8 +343,10 @@ export function gatePassOutCheck(gatePassId: string, sealNo?: string): { canMark
       { key: 'eway', label: 'E-way bill no.', done: !!gp.ewayBillNo },
       { key: 'seal', label: 'Seal no. entered', done: !!seal },
     ];
+    const weight = weightHoldCheck(gp.id); // ticket 14
+    if (weight) items.push({ key: 'weight', label: weight.label, done: weight.done });
     const missing = items.find((i) => !i.done);
-    return { canMarkOut: !missing, reason: missing ? `${missing.label} missing` : undefined, items };
+    return { canMarkOut: !missing, reason: missing ? (missing.key === 'weight' ? weight!.missing : `${missing.label} missing`) : undefined, items };
   }
   return { canMarkOut: gp.status === 'INSIDE', items: [] };
 }
