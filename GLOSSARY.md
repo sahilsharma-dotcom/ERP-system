@@ -223,6 +223,14 @@ _Avoid_: Ledger entry, line item
 An **Account**'s opening balance, each **Posting** with its document, running balance and closing balance for a date range, computed from postings.
 _Avoid_: Ledger report, party statement
 
+**Cost centre**:
+A line or department of one plant (Washing Line, Looms, Admin) that spend is charged to. Master data: deactivated, never deleted, and kept by **Fresh start**.
+_Avoid_: Department code, cost head
+
+**Cost allocation**:
+The split of a **Direct expense**'s taxable value across **Cost centres**, by amount or %, adding up exactly to the paisa. A voucher without one counts as Unallocated in the cost-centre summary.
+_Avoid_: Cost split, apportionment
+
 ## People and control
 
 **Role**:

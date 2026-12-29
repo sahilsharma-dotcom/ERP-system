@@ -19,6 +19,7 @@ import { notify } from '@/lib/notify';
 import { today } from '@/lib/time';
 import { HEAD_LABELS } from '../components/bits';
 import { computeExpense } from '../expense.logic';
+import { CostAllocationPanel, allocationFromVoucher, allocationInput, emptyAllocation } from '../components/CostAllocation';
 import type { ExpenseInputType, ExpenseLineInput, Voucher } from '../types';
 
 const INPUT_TYPES: { value: ExpenseInputType; label: string }[] = [
@@ -108,6 +109,7 @@ export function ExpenseVoucherPage() {
   const [inputType, setInputType] = useState<ExpenseInputType>('GST_INPUT');
   const [narration, setNarration] = useState('');
   const [lines, setLines] = useState<LineState[]>([blank()]);
+  const [allocation, setAllocation] = useState(emptyAllocation);
   const [vendorDialog, setVendorDialog] = useState<string | null>(null);
   const [err, setErr] = useState<string>();
   const [pending, setPending] = useState(false);
@@ -122,6 +124,7 @@ export function ExpenseVoucherPage() {
     setDate(x.date); setBillNo(e.billNo); setBillDate(e.billDate); setPartyId(e.billFrom.partyId); setShipFromId(e.shipFrom?.partyId ?? '');
     setDebitId(e.debitAccountId); setCreditId(e.creditAccountId); setInputType(e.inputType); setNarration(x.narration ?? '');
     setLines(e.lines.map(fromVoucher));
+    setAllocation(allocationFromVoucher(x.costAllocation));
   }, [x, loadedId]);
 
   const party = useMemo(() => (parties.data ?? []).find((p) => p.id === partyId), [parties.data, partyId]);
@@ -157,6 +160,7 @@ export function ExpenseVoucherPage() {
       const v = await api.accounts.saveExpense({
         id: loadedId, date, billNo, billDate, partyId, shipFromPartyId: shipFromId || undefined, debitAccountId: debitId,
         creditAccountId: creditId || undefined, inputType, narration, lines: lines.filter((l) => l.item || l.billQty || l.rate).map(toInput),
+        costAllocation: allocationInput(allocation),
       });
       if (post) {
         const p = await api.accounts.postExpense(v.id);
@@ -228,6 +232,7 @@ export function ExpenseVoucherPage() {
         <TabsList>
           <TabsTrigger value="items" count={lines.length}>Item Details</TabsTrigger>
           <TabsTrigger value="total">Item Total</TabsTrigger>
+          <TabsTrigger value="allocation">Cost Allocation</TabsTrigger>
         </TabsList>
         <TabsContent value="items" className="mt-3">
           <Card className="overflow-hidden">
@@ -311,6 +316,7 @@ export function ExpenseVoucherPage() {
             </dl>
           </Card>
         </TabsContent>
+        <TabsContent value="allocation" className="mt-3"><CostAllocationPanel value={allocation} onChange={setAllocation} taxable={t.taxable} /></TabsContent>
       </Tabs>
 
       <Card className="p-4">

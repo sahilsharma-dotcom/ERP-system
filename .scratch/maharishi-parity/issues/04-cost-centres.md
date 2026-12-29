@@ -4,12 +4,12 @@
 
 **Blocked by:** 02 (Direct Expense voucher)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: stories 7, 30–32. Test ids: TC-MP04-xx.
 
-- [ ] Cost centres can be added and deactivated per plant, and are seeded (PLX: Washing Line, Fibre Line, Admin; PLM: Tape Line, Looms, Printing, Admin)
-- [ ] Allocation by amount or %; saving is refused unless it adds up to the taxable value exactly (rounding handled to the paisa)
-- [ ] A voucher with no allocation is allowed and shows as "Unallocated" in the summary
-- [ ] The cost-centre summary for a date range shows the total per cost centre, with drill-down to vouchers
-- [ ] Cost centres survive Fresh start
+- [x] Cost centres can be added and deactivated per plant, and are seeded (PLX: Washing Line, Fibre Line, Admin; PLM: Tape Line, Looms, Printing, Admin)
+- [x] Allocation by amount or %; saving is refused unless it adds up to the taxable value exactly (rounding handled to the paisa)
+- [x] A voucher with no allocation is allowed and shows as "Unallocated" in the summary
+- [x] The cost-centre summary for a date range shows the total per cost centre, with drill-down to vouchers
+- [x] Cost centres survive Fresh start

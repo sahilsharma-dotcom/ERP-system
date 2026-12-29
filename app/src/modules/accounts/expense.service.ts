@@ -12,7 +12,8 @@ import { activePlant, requireRole } from '@/store/session';
 import type { Party, PlantCode } from '@/types';
 import { ACCOUNTS_ROLES, getAccount, getVoucher, partyAccountId, postEntries, stdAccountId } from './service';
 import { computeExpense, expenseEntries } from './expense.logic';
-import type { DirectExpense, ExpenseInputType, ExpenseLineInput, ExpenseParty, Voucher } from './types';
+import type { CostAllocationInput, DirectExpense, ExpenseInputType, ExpenseLineInput, ExpenseParty, Voucher } from './types';
+import { buildCostAllocation } from './costCentre.service';
 
 export class DuplicateBillError extends AppError {
   constructor(message: string, details?: unknown) {
@@ -81,6 +82,8 @@ export interface ExpenseInput {
   inputType: ExpenseInputType;
   lines: ExpenseLineInput[];
   narration?: string;
+  /** Cost Allocation of the taxable value (ticket 04). No lines = Unallocated. */
+  costAllocation?: CostAllocationInput;
 }
 
 function activeAccount(id: string | undefined, field: string, label: string) {
@@ -165,6 +168,7 @@ export function saveExpense(input: ExpenseInput & { id?: string }): Voucher {
     if (existing.status !== 'OPEN') throw new InvalidTransitionError(`${existing.no ?? 'This voucher'} is ${existing.status.toLowerCase()} and can no longer be edited`);
   }
   const expense = buildExpense(input, input.id);
+  const costAllocation = buildCostAllocation(input.costAllocation, expense.totals.taxable);
   const plant = activePlant();
   const narration = input.narration?.trim() || undefined;
   const lines = entriesFor(plant, expense, narration).map((e) => clean({ accountId: e.accountId, debit: e.debit ?? 0, credit: e.credit ?? 0 }));
@@ -172,7 +176,7 @@ export function saveExpense(input: ExpenseInput & { id?: string }): Voucher {
     const id = input.id ?? newId('vch');
     const prev = db.vouchers[id];
     const v: Voucher = {
-      id, plant, type: 'DE', date: input.date, status: 'OPEN', lines, narration, expense,
+      id, plant, type: 'DE', date: input.date, status: 'OPEN', lines, narration, expense, costAllocation,
       createdBy: prev?.createdBy ?? role, createdAt: prev?.createdAt ?? nowIso(),
     };
     db.vouchers[id] = clean(v);

@@ -62,6 +62,8 @@ export interface Voucher {
   origin?: SourceRef & { paymentIndex?: number };
   /** Set on DE vouchers (ticket 02). */
   expense?: DirectExpense;
+  /** Cost Allocation of the taxable value across cost centres (ticket 04). Absent = Unallocated. */
+  costAllocation?: CostAllocation;
 }
 
 /** The document a posting set belongs to. `type` is a voucher type or another document type (PB, SIV, INV, SINV...). */
@@ -172,4 +174,30 @@ export interface DirectExpense {
   inputType: ExpenseInputType;
   lines: ExpenseLine[];
   totals: ExpenseTotals;
+}
+
+// ───────────────────────────── Cost allocation (ticket 04) ─────────────────────────────
+
+/** Split by rupee amount or by % of the taxable value. */
+export type CostAllocationMode = 'AMOUNT' | 'PCT';
+
+export interface CostAllocationLineInput {
+  costCentreId: string;
+  /** Rupees (AMOUNT) or percent (PCT). */
+  value: number;
+}
+
+export interface CostAllocationInput {
+  mode: CostAllocationMode;
+  lines: CostAllocationLineInput[];
+}
+
+/** A stored allocation line: `amount` is the rupee share, to the paisa. Lines always sum to the voucher's taxable value. */
+export interface CostAllocationLine extends CostAllocationLineInput {
+  amount: number;
+}
+
+export interface CostAllocation {
+  mode: CostAllocationMode;
+  lines: CostAllocationLine[];
 }
