@@ -168,4 +168,17 @@ describe('MP-08 Payment voucher against bills', () => {
     await expect(api.accounts.createPayment({ partyId: 'D-02', date: '2026-12-23', mode: 'CASH', amount: 10, adjustments: [{ type: 'SIV', id: other.id, amount: 10 }] }))
       .rejects.toMatchObject({ details: { field: 'adjustments' } });
   });
+
+  it('TC-MP08-09 a Payment voucher that paid bills cannot be cancelled; one only against expenses or on account can', async () => {
+    const bill = await billFor('D-02', 'UK06AB1001');
+    const de = await postedExpense('D-02');
+    asRole('AC');
+    const billPv = await api.accounts.createPayment({ partyId: 'D-02', date: '2026-12-23', mode: 'CASH', amount: 1000, adjustments: [{ type: 'PB', id: bill.id, amount: 1000 }] });
+    await expect(api.accounts.cancelVoucher(billPv.id, 'wrong party')).rejects.toMatchObject({ code: expect.any(String) });
+    expect((await api.accounts.vouchers({ type: 'PV' })).find((x) => x.id === billPv.id)!.status).toBe('POSTED');
+
+    const dePv = await api.accounts.createPayment({ partyId: 'D-02', date: '2026-12-23', mode: 'CASH', amount: 5000, adjustments: [{ type: 'DE', id: de.id, amount: 3000 }] });
+    await api.accounts.cancelVoucher(dePv.id, 'duplicate');
+    expect(await api.accounts.openItems('D-02')).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'DE', adjusted: 0, outstanding: 11800 })]));
+  });
 });
