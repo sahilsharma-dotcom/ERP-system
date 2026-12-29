@@ -52,4 +52,14 @@ export interface WeighSlip {
    * Its weights and links then follow that document and cannot be changed from the register.
    */
   origin?: 'SCRAP_RECEIPT';
+  /** Set by the unusual tare rule (ticket 20) when the tare is off the vehicle's average by more than the limit. */
+  tareAlert?: TareAlert;
+}
+
+/** Unusual tare: the vehicle's average tare over past visits and how far this slip's tare is from it (signed %). */
+export interface TareAlert {
+  avgTare: number;
+  diffPct: number;
+  visits: number;
+  limitPct: number;
 }
