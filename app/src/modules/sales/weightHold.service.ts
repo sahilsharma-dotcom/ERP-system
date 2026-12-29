@@ -2,13 +2,13 @@
  * Ticket 14: weight hold on a Dispatch's outward Gate pass (spec stories 59, 70–71).
  * When the linked weigh slip's net differs from the invoiced weight by more than the plant tolerance, a WEIGHT_HOLD
  * approval is raised on the Gate pass. "Is it on hold?" is asked of the approvals interface (no copied status field);
- * both mark-OUT paths (gate/service.ts and dispatch.service.ts) read `weightHoldCheck`.
+ * both mark-OUT paths read `weightHoldCheck`: dispatch.service.ts directly, gate/service.ts through its exit-check registry.
  * Approve = release with a reason. Reject = send back for reloading: the slip is unlinked and the truck waits for a new weighing.
  */
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { getDb } from '@/store/db';
 import { createApproval } from '@/modules/approvals/service';
-import { holdsFor, pendingHold } from '@/modules/approvals/holds';
+import { holdsFor, latestHold, pendingHold, type HoldKind } from '@/modules/approvals/holds';
 import type { ApproveContext } from '@/modules/approvals/approval.registry';
 import { getSettings } from '@/modules/masters/masters.service';
 import { slipOfDoc } from '@/modules/weighbridge/links';
@@ -21,6 +21,7 @@ import { DEFAULT_DISPATCH_WEIGHT_TOLERANCE_PCT, weightDifference } from './weigh
 
 export const WEIGHT_HOLD = 'WEIGHT_HOLD';
 export const WEIGHT_HOLD_REF = 'GATE_PASS';
+export const WEIGHT_HOLD_KIND: HoldKind = { type: WEIGHT_HOLD, refType: WEIGHT_HOLD_REF };
 
 /** Snapshot stored on the hold when it is raised. */
 export interface WeightHoldPayload {
@@ -83,7 +84,7 @@ export function evaluateDispatchWeight(dispatchId: string): ApprovalItem | undef
   const slip = completeSlip(d);
   const w = invoicedWeight(d);
   if (!slip || w.kg === undefined) return undefined;
-  const holds = holdsFor(WEIGHT_HOLD, WEIGHT_HOLD_REF, gp.id);
+  const holds = holdsFor(WEIGHT_HOLD_KIND, gp.id);
   if (holds.some((h) => h.status === 'PENDING' || payloadOf(h).slipId === slip.id)) return undefined;
   const tol = tolerancePct();
   const diff = weightDifference(slip.net!, w.kg, tol);
@@ -112,9 +113,9 @@ export function onInvoiceCreated(invoiceId: string): void {
 
 /** Exit-check item for a Gate pass, or undefined when no weight hold was ever raised on it. */
 export function weightHoldCheck(gatePassId: string): { done: boolean; label: string; missing: string } | undefined {
-  const holds = holdsFor(WEIGHT_HOLD, WEIGHT_HOLD_REF, gatePassId);
+  const holds = holdsFor(WEIGHT_HOLD_KIND, gatePassId);
   if (!holds.length) return undefined;
-  if (pendingHold(WEIGHT_HOLD, WEIGHT_HOLD_REF, gatePassId)) return { done: false, label: 'Weight hold', missing: 'On weight hold' };
+  if (pendingHold(WEIGHT_HOLD_KIND, gatePassId)) return { done: false, label: 'Weight hold', missing: 'On weight hold' };
   if (awaitingReweigh(holds, dispatchOfPass(gatePassId))) return { done: false, label: 'Re-weighing after reload', missing: 'Awaiting re-weighing' };
   return { done: true, label: holds[holds.length - 1].status === 'APPROVED' ? 'Weight hold released' : 'Re-weighed after reload', missing: 'On weight hold' };
 }
@@ -156,8 +157,8 @@ export function dispatchWeight(dispatchId: string): DispatchWeight {
   const slip = completeSlip(d);
   const w = invoicedWeight(d);
   const tol = tolerancePct();
-  const holds = holdsFor(WEIGHT_HOLD, WEIGHT_HOLD_REF, d.gatePassId);
-  const last = holds[holds.length - 1];
+  const holds = holdsFor(WEIGHT_HOLD_KIND, d.gatePassId);
+  const last = latestHold(WEIGHT_HOLD_KIND, d.gatePassId);
   const out: DispatchWeight = { invoiced: w.invoiced, invoicedKg: w.kg, tolerancePct: tol, awaitingReweigh: awaitingReweigh(holds, d) };
   if (slip) Object.assign(out, { slipId: slip.id, slipNo: slip.slipNo, loadedNet: slip.net });
   if (slip && w.kg !== undefined) Object.assign(out, weightDifference(slip.net!, w.kg, tol));

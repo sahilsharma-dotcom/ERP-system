@@ -9,12 +9,13 @@
 import { AppError } from '@/lib/errors';
 import { round2 } from '@/lib/gst';
 import { getDb } from '@/store/db';
-import { holdsFor } from '@/modules/approvals/holds';
+import { latestHold, type HoldKind } from '@/modules/approvals/holds';
 import type { ApprovalStatus, PurchaseBill } from '@/types';
 
 export const PAYMENT_HOLD = 'PAYMENT_HOLD';
 export const PAYMENT_HOLD_REF = 'BILL';
 export const PAYMENT_HOLD_RULE = 'bill.paymentHold';
+export const PAYMENT_HOLD_KIND: HoldKind = { type: PAYMENT_HOLD, refType: PAYMENT_HOLD_REF };
 export const DEFAULT_BILL_GRN_TOLERANCE_PCT = 1;
 
 export class PaymentHoldError extends AppError {
@@ -98,8 +99,7 @@ export interface BillHoldState {
 
 /** Hold state of a bill, from its latest PAYMENT_HOLD approval. */
 export function billHoldState(billId: string): BillHoldState {
-  const holds = holdsFor(PAYMENT_HOLD, PAYMENT_HOLD_REF, billId);
-  const last = holds[holds.length - 1];
+  const last = latestHold(PAYMENT_HOLD_KIND, billId);
   if (!last) return { onHold: false };
   const p = last.payload as PaymentHoldPayload | undefined;
   const s: BillHoldState = { onHold: last.status !== 'APPROVED', status: last.status, approvalId: last.id, reason: last.reason, diff: p?.diff, diffPct: p?.diffPct };

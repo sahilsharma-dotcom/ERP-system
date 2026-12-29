@@ -87,9 +87,9 @@ export function getApproval(id: string): ApprovalItem {
   return a;
 }
 
-/** The pending approval for a document, if any. */
-export const pendingFor = (refType: string, refId: string): ApprovalItem | undefined =>
-  Object.values(getDb().approvals).find((a) => a.refType === refType && a.refId === refId && a.status === 'PENDING');
+/** The pending approval for a document (of `type`, when given), if any. */
+export const pendingFor = (refType: string, refId: string, type?: string): ApprovalItem | undefined =>
+  Object.values(getDb().approvals).find((a) => a.refType === refType && a.refId === refId && a.status === 'PENDING' && (!type || a.type === type));
 
 /** A plain copy for handlers. An item raised earlier in the same transaction (e.g. a seed) is not a draft yet. */
 const snapshot = (item: ApprovalItem): ApprovalItem => (isDraft(item) ? current(item) : structuredClone(item));

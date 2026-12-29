@@ -10,8 +10,10 @@ import { on } from '@/lib/events';
 import { formatKg, formatNumber } from '@/lib/format';
 import { Label, Textarea } from '@/components/ui/input';
 import { registerApprovalType } from '@/modules/approvals/approval.registry';
+import { registerHoldType } from '@/modules/tasks/task.registry';
+import { registerExitCheck } from '@/modules/gate/exitCheck.registry';
 import type { ApprovalItem } from '@/types';
-import { onInvoiceCreated, onSlipChanged, releaseWeightHold, reloadDispatch, WEIGHT_HOLD, type WeightHoldPayload } from './weightHold.service';
+import { onInvoiceCreated, onSlipChanged, releaseWeightHold, reloadDispatch, WEIGHT_HOLD, weightHoldCheck, type WeightHoldPayload } from './weightHold.service';
 
 function WeightHoldDetail({ item, setFinalValues, readOnly }: { item: ApprovalItem; setFinalValues: (v: unknown) => void; readOnly: boolean }) {
   const p = item.payload as WeightHoldPayload;
@@ -50,6 +52,18 @@ registerApprovalType({
   renderDetail: (item, ctx) => <WeightHoldDetail item={item} setFinalValues={ctx.setFinalValues} readOnly={ctx.readOnly} />,
   onApprove: (item, ctx) => releaseWeightHold(item, ctx),
   onReject: (item) => reloadDispatch(item),
+});
+
+// Gate Mark OUT (path #2, gate/service.ts): a pass on weight hold cannot leave. Path #1 (dispatch.service.ts) calls it directly.
+registerExitCheck({ id: 'weightHold', types: ['OUTWARD'], check: (gp) => weightHoldCheck(gp.id) });
+
+// My Next Tasks (ticket 21): the Weighbridge Operator re-weighs or waits for the Plant Head; the task opens the Dispatch.
+registerHoldType({
+  approvalType: WEIGHT_HOLD, roles: ['WB'],
+  link: (a) => {
+    const dispatchId = (a.payload as { dispatchId?: string } | undefined)?.dispatchId;
+    return dispatchId ? `/sales/dispatches/${dispatchId}` : `/approvals?id=${a.id}`;
+  },
 });
 
 on('weighSlip.completed', ({ slipId }) => onSlipChanged(slipId));

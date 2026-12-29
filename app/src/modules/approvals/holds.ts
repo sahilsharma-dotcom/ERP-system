@@ -4,16 +4,25 @@
  */
 import { getDb } from '@/store/db';
 import type { ApprovalItem } from '@/types';
+import { pendingFor } from './service';
 
-/** Every approval of `type` raised for a document, oldest first. */
-export const holdsFor = (type: string, refType: string, refId: string): ApprovalItem[] =>
+/** A kind of hold: its approval type and the type of document it holds (e.g. PAYMENT_HOLD on a BILL). */
+export interface HoldKind {
+  type: string;
+  refType: string;
+}
+
+/** Every approval of this hold kind raised for a document, oldest first. */
+export const holdsFor = (kind: HoldKind, refId: string): ApprovalItem[] =>
   Object.values(getDb().approvals)
-    .filter((a) => a.type === type && a.refType === refType && a.refId === refId)
+    .filter((a) => a.type === kind.type && a.refType === kind.refType && a.refId === refId)
     .sort((a, b) => a.raisedAt.localeCompare(b.raisedAt) || a.id.localeCompare(b.id, undefined, { numeric: true }));
 
-/** The PENDING hold of `type` on a document, if any. */
-export const pendingHold = (type: string, refType: string, refId: string): ApprovalItem | undefined =>
-  holdsFor(type, refType, refId).find((a) => a.status === 'PENDING');
+/** The latest hold of this kind on a document (any status), if it ever had one. */
+export const latestHold = (kind: HoldKind, refId: string): ApprovalItem | undefined => holdsFor(kind, refId).at(-1);
 
-/** Is this document on hold (of `type`)? */
-export const isOnHold = (type: string, refType: string, refId: string): boolean => !!pendingHold(type, refType, refId);
+/** The PENDING hold of this kind on a document, if any. */
+export const pendingHold = (kind: HoldKind, refId: string): ApprovalItem | undefined => pendingFor(kind.refType, refId, kind.type);
+
+/** Is this document on hold (of this kind)? */
+export const isOnHold = (kind: HoldKind, refId: string): boolean => !!pendingHold(kind, refId);
