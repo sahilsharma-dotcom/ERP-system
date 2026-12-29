@@ -15,8 +15,8 @@
 export type PlantCode = 'PLX' | 'PLM';
 export const PLANT_CODES: PlantCode[] = ['PLX', 'PLM'];
 
-export type RoleCode = 'PH' | 'GS' | 'WB' | 'PO' | 'SS' | 'QC' | 'SK' | 'SD';
-export const ROLE_CODES: RoleCode[] = ['PH', 'GS', 'WB', 'PO', 'SS', 'QC', 'SK', 'SD'];
+export type RoleCode = 'PH' | 'GS' | 'WB' | 'PO' | 'SS' | 'QC' | 'SK' | 'SD' | 'AC';
+export const ROLE_CODES: RoleCode[] = ['PH', 'GS', 'WB', 'PO', 'SS', 'QC', 'SK', 'SD', 'AC'];
 
 export interface Role {
   code: RoleCode;
@@ -59,6 +59,8 @@ export interface PlantSettings {
   unaccountedRemarkPct: number;
   /** S-60: default bags per bale. */
   defaultBagsPerBale: number;
+  /** Ticket 16: automation rule switches and rule settings (optional; defaults come from each rule). */
+  automations?: AutomationSettings;
 }
 
 // ───────────────────────────── Masters ─────────────────────────────
@@ -741,4 +743,49 @@ export interface ApprovalItem {
   originalValues?: unknown;
   finalValues?: unknown;
   payload?: unknown;
+}
+
+// ───────────────────────────── Automations (ticket 16) ─────────────────────────────
+/** Per-plant rule switches and rule settings. Lives in PlantSettings so Fresh start keeps it. */
+export interface AutomationSettings {
+  /** ruleId → on/off. Missing = the rule's default (on). */
+  enabled?: Record<string, boolean>;
+  /** `${ruleId}.${settingKey}` → value. Missing = the setting's default. */
+  params?: Record<string, number>;
+}
+
+/** One action an automation took (or failed to take). Firing keys are unique per plant. */
+export interface AutomationLogEntry {
+  id: string;
+  plant: PlantCode;
+  ruleId: string;
+  ruleTitle: string;
+  at: string;
+  /** Firing key: rule + subject + period, e.g. `reminder:ap_1:4h`. */
+  key: string;
+  status: 'DONE' | 'FAILED';
+  message: string;
+  error?: string;
+  subjectType?: string;
+  subjectId?: string;
+  subjectNo?: string;
+  /** Bell alert for this role (shown until read). */
+  notify?: RoleCode;
+  link?: string;
+  readAt?: string;
+}
+
+/** A mocked outbound message ("Demo: WhatsApp not sent"). */
+export interface OutboxMessage {
+  id: string;
+  plant: PlantCode;
+  ruleId: string;
+  logId: string;
+  at: string;
+  channel: 'WHATSAPP';
+  to: RoleCode;
+  toName: string;
+  title: string;
+  body: string;
+  link?: string;
 }

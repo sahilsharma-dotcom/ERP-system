@@ -189,10 +189,40 @@ _Avoid_: Way bill, transit pass
 Selling Scrap Yard waste to a **Scrap buyer**, with its own invoice and **Gate pass**.
 _Avoid_: Scrap dispatch, waste sale
 
+## Accounts
+
+**Account**:
+A ledger that money is booked to, grouped under an **Account head**, such as Cash, CGST Input, Purchases or Hotel Boarding & Lodging. Each **Plant** keeps its own.
+_Avoid_: Ledger head, GL code
+
+**Account head**:
+One of the eight groups the chart of accounts is arranged under: Expenses, Income, Assets, Liabilities, Bank & Cash, Duties & Taxes, Sundry Debtors, Sundry Creditors.
+_Avoid_: Group, category, account type
+
+**Party account**:
+The **Account** every Party has automatically: suppliers under Sundry Creditors, customers and **Scrap buyers** under Sundry Debtors. It is never copied; it follows the Party master.
+_Avoid_: Party ledger (as something kept separately)
+
+**Voucher**:
+A numbered accounting entry for one event, such as a **Journal voucher**, Direct expense, Payment, Receipt, Debit note or Credit note. It moves Open → Pending approval → Posted → Cancelled; only a Posted voucher has **Postings**.
+_Avoid_: Entry, transaction
+
+**Journal voucher**:
+A **Voucher** with any number of debit and credit lines that must balance, used for provisions, transfers and corrections. Code JV.
+_Avoid_: Journal entry, adjustment
+
+**Posting**:
+One debit or credit line in an **Account**, derived from a posted **Voucher** or other document and never edited. Every set of postings balances.
+_Avoid_: Ledger entry, line item
+
+**Account statement**:
+An **Account**'s opening balance, each **Posting** with its document, running balance and closing balance for a date range, computed from postings.
+_Avoid_: Ledger report, party statement
+
 ## People and control
 
 **Role**:
-A job in the plant that decides which screens a person sees: Plant Head, Gate Security, Weighbridge Operator, Purchase Officer, Shift Supervisor, QC Inspector, Store Keeper, or Sales / Dispatch.
+A job in the plant that decides which screens a person sees: Plant Head, Gate Security, Weighbridge Operator, Purchase Officer, Shift Supervisor, QC Inspector, Store Keeper, Sales / Dispatch, or Accountant.
 _Avoid_: User type, permission, profile
 
 **Approval**:

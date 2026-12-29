@@ -3,6 +3,8 @@ import type {
   PlantCode, PlantSettings, PriceListEntry, ProductionOrder, PurchaseBill, PurchaseOrder, PurchaseRequest, Quote,
   SalesOrder, ScrapReceipt, ScrapSale, ShiftLog, StageConfig, StockMovement, Zone, ZoneTransfer,
 } from '@/types';
+import type { AutomationLogEntry, OutboxMessage } from '@/types';
+import type { Account, CostCentre, Posting, Voucher } from '@/modules/accounts/types';
 import type { WeighSlip } from '@/modules/weighbridge/types';
 
 /** Every entity collection in the mock database, keyed by id. */
@@ -32,6 +34,12 @@ export interface Collections {
   zoneTransfers: ZoneTransfer;
   materialIssues: MaterialIssue;
   approvals: ApprovalItem;
+  automationLog: AutomationLogEntry;
+  outbox: OutboxMessage;
+  accounts: Account;
+  costCentres: CostCentre;
+  vouchers: Voucher;
+  postings: Posting;
   weighSlips: WeighSlip;
 }
 
@@ -41,6 +49,8 @@ export const COLLECTION_NAMES: CollectionName[] = [
   'items', 'grades', 'zones', 'machines', 'stages', 'parties', 'priceList', 'stockMovements', 'lots', 'gatePasses',
   'scrapReceipts', 'purchaseRequests', 'purchaseOrders', 'grns', 'bills', 'shiftLogs', 'productionOrders', 'quotes',
   'salesOrders', 'dispatches', 'invoices', 'scrapSales', 'zoneTransfers', 'materialIssues', 'approvals',
+  'automationLog', 'outbox',
+  'accounts', 'costCentres', 'vouchers', 'postings',
   'weighSlips',
 ];
 

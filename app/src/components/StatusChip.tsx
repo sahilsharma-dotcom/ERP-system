@@ -15,6 +15,7 @@ const TONES: Record<string, Tone> = {
   PENDING: 'warn', RATE_PENDING_APPROVAL: 'warn', PENDING_APPROVAL: 'warn', HOLD: 'warn', PART_PAID: 'warn', PARTLY_DISPATCHED: 'warn', PARTLY_RECEIVED: 'warn', PARTLY_RETURNED: 'warn', AMBER: 'warn', IDLE: 'warn', BELOW_MIN: 'warn',
   AT_GATE: 'info', WEIGHED_GROSS: 'info', UNLOADED: 'info', WEIGHED_TARE: 'info', SORTED: 'violet', DEDUCTED: 'violet', IN_PRODUCTION: 'info', IN_PROGRESS: 'info', INSIDE: 'info', OUT: 'info', SENT: 'info', OPEN: 'info', PLANNED: 'info', UPCOMING: 'info',
   DRAFT: 'neutral',
+  POSTED: 'ok',
 };
 
 export const statusLabel = (s: string): string =>

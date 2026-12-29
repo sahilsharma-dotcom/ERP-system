@@ -50,6 +50,11 @@ export const useAppStore = create<AppState>()(
     storage: createJSONStorage(() => safeStorage),
     partialize: (s) => ({ db: s.db, session: s.session }),
     version: 1,
+    // No migrations: a blob saved before a collection existed hydrates without it, so fill gaps from emptyDb().
+    merge: (persisted, current) => {
+      const p = (persisted ?? {}) as Partial<AppState>;
+      return { ...current, ...p, db: p.db ? { ...emptyDb(), ...p.db } : current.db };
+    },
   }),
 );
 

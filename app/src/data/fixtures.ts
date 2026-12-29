@@ -3,6 +3,7 @@ import { getDb, replaceDb, transact } from '@/store/db';
 import { istDate, now } from '@/lib/time';
 import { seedsFor, type FixtureName } from './seed.registry';
 import { PLM_MACHINES, PLX_MACHINES } from './base';
+import type { PlantCode } from '@/types';
 
 /** Replace the db with a freshly built fixture. Deterministic for a given clock. */
 export function loadFixture(name: FixtureName = 'demo'): void {
@@ -16,7 +17,7 @@ export function loadFixture(name: FixtureName = 'demo'): void {
 }
 
 /** Master data a fresh start keeps. Everything else (stock, documents, logs, approvals) is cleared. */
-const MASTER_COLLECTIONS: CollectionName[] = ['items', 'grades', 'zones', 'machines', 'stages', 'parties', 'priceList'];
+const MASTER_COLLECTIONS: CollectionName[] = ['items', 'grades', 'zones', 'machines', 'stages', 'parties', 'priceList', 'accounts', 'costCentres'];
 /** kv keys a fresh start keeps (greeting, dashboard targets). */
 const KEEP_KV = /^(hello:|dashboard:targets:)/;
 
@@ -26,7 +27,12 @@ const KEEP_KV = /^(hello:|dashboard:targets:)/;
  * For experimenting from a clean slate.
  */
 export function loadFreshStart(): void {
+  // Ticket 16: automation rule switches/settings survive Fresh start.
+  const keptAutomations = Object.fromEntries(Object.entries(getDb().settings).map(([p, s]) => [p, s?.automations]));
   loadFixture('demo');
+  transact((db) => {
+    for (const [p, a] of Object.entries(keptAutomations)) if (a && db.settings[p as PlantCode]) db.settings[p as PlantCode]!.automations = a;
+  });
   const base = new Map([...PLX_MACHINES, ...PLM_MACHINES].map((m) => [m.id, m.status]));
   transact((db) => {
     const fresh = emptyDb();
