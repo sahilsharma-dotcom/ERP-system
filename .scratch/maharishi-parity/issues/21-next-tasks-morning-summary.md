@@ -4,11 +4,11 @@
 
 **Blocked by:** 03 (Expense voucher approval), 11 (Weighbridge register), 16 (Automations foundation)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: stories 77, 82, 84. Test ids: TC-MP21-xx.
 
-- [ ] My Next Tasks is computed from module interfaces (nothing stored); each item links to its record
-- [ ] Payment due alerts fire once per bill per bucket (due soon, overdue)
-- [ ] The morning summary is generated once per day per plant by the sweep, from a fixed template (no AI)
-- [ ] Each part of the summary links to its source screen
+- [x] My Next Tasks is computed from module interfaces (nothing stored); each item links to its record
+- [x] Payment due alerts fire once per bill per bucket (due soon, overdue)
+- [x] The morning summary is generated once per day per plant by the sweep, from a fixed template (no AI)
+- [x] Each part of the summary links to its source screen

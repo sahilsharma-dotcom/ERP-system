@@ -13,6 +13,7 @@ import { getDb, newId, transact, type DbDraft } from '@/store/db';
 import { activePlant, currentRole, requireRole } from '@/store/session';
 import { createApproval, approve, reject, pendingFor } from '@/modules/approvals/service';
 import type { ApproveContext } from '@/modules/approvals/approval.registry';
+import { completeReceiptSlip, openReceiptSlip, receiptSlip, receiptWeights, withWeights, type WeighedReceipt } from '@/modules/weighbridge/scrapFlow';
 import type {
   ApprovalItem, Deduction, GatePass, Grn, Party, PaymentMode, PlantSettings, PurchaseBill, PurchaseOrder, ScrapGradeLine, ScrapReceipt, ScrapReceiptStatus,
 } from '@/types';
@@ -140,16 +141,17 @@ export function listInside(): InsideTruck[] {
 }
 
 // ─────────────────────────── S-11 weighbridge ───────────────────────────
-export function recordGross(receiptId: string, kg: number): ScrapReceipt {
+/** Gross opens the receipt's weigh slip (ticket 13: the slip is the only place a receipt's weights live). */
+export function recordGross(receiptId: string, kg: number): WeighedReceipt {
   requireRole('WB', 'PH');
   return transact((db) => {
     const r = receiptDraft(db, receiptId);
     assertTransition(r.status, 'WEIGHED_GROSS');
-    r.gross = validateWeight(kg, 'Gross');
-    r.grossAt = nowIso();
-    r.weighSlipNo = docNumber.next(r.plant, 'WS');
+    const gross = validateWeight(kg, 'Gross');
+    if (receiptSlip(db, r.id)) throw new ValidationError(`${r.receiptNo} already has a weigh slip`, { field: 'gross' });
+    openReceiptSlip(db, r, { kg: gross });
     setStatus(r, 'WEIGHED_GROSS');
-    return r;
+    return withWeights(r, db);
   });
 }
 
@@ -164,18 +166,19 @@ export function markUnloaded(receiptId: string): ScrapReceipt {
   });
 }
 
-export function recordTare(receiptId: string, kg: number): ScrapReceipt {
+/** Tare completes the receipt's weigh slip, which then holds gross, tare and net. */
+export function recordTare(receiptId: string, kg: number): WeighedReceipt {
   requireRole('WB', 'PH');
   return transact((db) => {
     const r = receiptDraft(db, receiptId);
     assertTransition(r.status, 'WEIGHED_TARE');
     const tare = validateWeight(kg, 'Tare');
-    if (tare >= (r.gross ?? 0)) throw new TareNotLessThanGrossError(`Tare (${tare} kg) must be less than gross (${r.gross} kg)`);
-    r.tare = tare;
-    r.tareAt = nowIso();
-    r.net = (r.gross ?? 0) - tare;
+    const slip = receiptSlip(db, r.id);
+    const gross = slip?.status === 'OPEN' ? slip.firstWeight : 0;
+    if (!slip || tare >= gross) throw new TareNotLessThanGrossError(`Tare (${tare} kg) must be less than gross (${gross} kg)`);
+    completeReceiptSlip(slip, { kg: tare });
     setStatus(r, 'WEIGHED_TARE');
-    return r;
+    return withWeights(r, db);
   });
 }
 
@@ -193,14 +196,14 @@ export interface QueueRow {
   weighSlipNo?: string;
 }
 
-const queueRow = (r: ScrapReceipt): QueueRow => ({
+const queueRow = (r: WeighedReceipt): QueueRow => ({
   id: r.id, receiptNo: r.receiptNo, vehicleNo: r.vehicleNo, dealerName: dealerLabel(dealerOf(r.dealerId)), status: r.status, inAt: r.inAt,
   statusAt: r.statusAt, gross: r.gross, tare: r.tare, net: r.net, weighSlipNo: r.weighSlipNo,
 });
 
 /** S-11 AC1: trucks waiting for gross, unloading, waiting for tare, and today's completed weighments. */
 export function weighbridgeQueue() {
-  const rs = plantReceipts().sort((a, b) => a.inAt.localeCompare(b.inAt));
+  const rs = plantReceipts().map((r) => withWeights(r)).sort((a, b) => a.inAt.localeCompare(b.inAt));
   const t = today();
   return {
     awaitingGross: rs.filter((r) => r.status === 'AT_GATE').map(queueRow),
@@ -226,9 +229,10 @@ export function saveSorting(receiptId: string, kgByGrade: Record<string, number>
       const v = kgByGrade[g] ?? 0;
       if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) throw new ValidationError(`${gradeName(g)}: kg cannot be negative`, { field: g });
     }
-    const v = sortingVariance(r.net ?? 0, SCRAP_GRADES.map((g) => kgByGrade[g] ?? 0), settings().sortingTolerancePct);
+    const { net } = receiptWeights(db, r.id);
+    const v = sortingVariance(net ?? 0, SCRAP_GRADES.map((g) => kgByGrade[g] ?? 0), settings().sortingTolerancePct);
     if (!v.withinTolerance) {
-      throw new ValidationError(`Sorted total ${v.sortedKg} kg differs from net ${r.net} kg by ${v.diffKg} kg (more than ±${settings().sortingTolerancePct}%)`, { field: 'total' });
+      throw new ValidationError(`Sorted total ${v.sortedKg} kg differs from net ${net} kg by ${v.diffKg} kg (more than ±${settings().sortingTolerancePct}%)`, { field: 'total' });
     }
     const prev = new Map(r.lines.map((l) => [l.gradeId, l]));
     r.lines = SCRAP_GRADES.map((g) => {
@@ -381,7 +385,7 @@ export function submitRates(receiptId: string, rates: Record<string, number>, re
     const dealer = dealerOf(r.dealerId);
     const payload: ScrapRatePayload = {
       receiptId: r.id, receiptNo: r.receiptNo, dealerName: dealerLabel(dealer), dealerRegistered: !!dealer?.gstRegistered, vehicleNo: r.vehicleNo,
-      netKg: r.net ?? 0, thresholdPct: ctx.thresholdPct, gstRate: ctx.gstRate, lines: payloadLines, total,
+      netKg: receiptWeights(db, r.id).net ?? 0, thresholdPct: ctx.thresholdPct, gstRate: ctx.gstRate, lines: payloadLines, total,
     };
     const item = createApproval({
       type: SCRAP_RATE, refType: 'SCRAP_RECEIPT', refId: r.id, refNo: r.receiptNo, title: `Scrap rate · ${dealer?.name ?? ''} · ${r.vehicleNo}`,
@@ -613,9 +617,10 @@ export interface ReceiptRow {
 }
 
 export function toReceiptRow(r: ScrapReceipt, at = new Date()): ReceiptRow {
+  const { net } = receiptWeights(getDb(), r.id);
   return {
     id: r.id, receiptNo: r.receiptNo, date: istDate(r.inAt), inAt: r.inAt, vehicleNo: r.vehicleNo, dealerId: r.dealerId, dealerName: dealerLabel(dealerOf(r.dealerId)),
-    net: r.net, acceptedKg: totalAccepted(r), value: r.totalValue, status: r.status, statusAt: r.statusAt, ageMinutes: minutesBetween(r.inAt, at),
+    net, acceptedKg: totalAccepted(r), value: r.totalValue, status: r.status, statusAt: r.statusAt, ageMinutes: minutesBetween(r.inAt, at),
     inStatusMinutes: minutesBetween(r.statusAt, at), stuck: isStuck(r, at),
   };
 }
@@ -635,7 +640,7 @@ export function listReceipts(f: ReceiptFilter = {}): ReceiptRow[] {
 }
 
 export interface ReceiptDetail {
-  receipt: ScrapReceipt;
+  receipt: WeighedReceipt;
   dealer: Party;
   gatePass?: GatePass;
   approvals: ApprovalItem[];
@@ -652,7 +657,7 @@ export function getReceipt(id: string): ReceiptDetail {
   const r = db.scrapReceipts[id];
   if (!r || r.plant !== activePlant()) throw new NotFoundError(`Scrap receipt ${id} not found`);
   return {
-    receipt: r, dealer: db.parties[r.dealerId], gatePass: db.gatePasses[r.gatePassId],
+    receipt: withWeights(r, db), dealer: db.parties[r.dealerId], gatePass: db.gatePasses[r.gatePassId],
     approvals: Object.values(db.approvals).filter((a) => a.refType === 'SCRAP_RECEIPT' && a.refId === r.id).sort((a, b) => a.raisedAt.localeCompare(b.raisedAt)),
     po: r.poId ? db.purchaseOrders[r.poId] : undefined, grn: r.grnId ? db.grns[r.grnId] : undefined, bill: r.billId ? db.bills[r.billId] : undefined,
     settings: settings(), stuck: isStuck(r), gradeNames: Object.fromEntries(SCRAP_GRADES.map((g) => [g, gradeName(g)])),
@@ -692,7 +697,7 @@ export function dealerStats(dealerId: string, on: string = today(), days = 90): 
   });
   return {
     trucks: rs.length,
-    netKg: rs.reduce((a, r) => a + (r.net ?? 0), 0),
+    netKg: rs.reduce((a, r) => a + (receiptWeights(getDb(), r.id).net ?? 0), 0),
     acceptedKg: rs.reduce((a, r) => a + (totalAccepted(r) ?? 0), 0),
     value: round2(rs.reduce((a, r) => a + (isApproved(r) ? (r.totalValue ?? 0) : 0), 0)),
     lastVisit: rs.map((r) => r.inAt).sort().pop(),
@@ -736,7 +741,7 @@ export function getPurchaseOrder(id: string) {
   const po = db.purchaseOrders[id];
   if (!po || po.plant !== activePlant()) throw new NotFoundError(`PO ${id} not found`);
   const r = po.scrapReceiptId ? db.scrapReceipts[po.scrapReceiptId] : undefined;
-  return { po, dealer: db.parties[po.supplierId], receipt: r, grn: Object.values(db.grns).find((g) => g.poId === po.id), gradeNames: Object.fromEntries(SCRAP_GRADES.map((g) => [g, gradeName(g)])) };
+  return { po, dealer: db.parties[po.supplierId], receipt: withWeights(r, db), grn: Object.values(db.grns).find((g) => g.poId === po.id), gradeNames: Object.fromEntries(SCRAP_GRADES.map((g) => [g, gradeName(g)])) };
 }
 
 export function getGrn(id: string) {
@@ -744,7 +749,7 @@ export function getGrn(id: string) {
   const grn = db.grns[id];
   if (!grn || grn.plant !== activePlant()) throw new NotFoundError(`GRN ${id} not found`);
   const r = grn.scrapReceiptId ? db.scrapReceipts[grn.scrapReceiptId] : undefined;
-  return { grn, po: db.purchaseOrders[grn.poId], dealer: db.parties[grn.supplierId], receipt: r, zoneName: db.zones[grn.zoneId]?.name ?? grn.zoneId, gradeNames: Object.fromEntries(SCRAP_GRADES.map((g) => [g, gradeName(g)])) };
+  return { grn, po: db.purchaseOrders[grn.poId], dealer: db.parties[grn.supplierId], receipt: withWeights(r, db), zoneName: db.zones[grn.zoneId]?.name ?? grn.zoneId, gradeNames: Object.fromEntries(SCRAP_GRADES.map((g) => [g, gradeName(g)])) };
 }
 
 export function getBill(id: string) {
@@ -753,7 +758,7 @@ export function getBill(id: string) {
   if (!bill || bill.plant !== activePlant()) throw new NotFoundError(`Bill ${id} not found`);
   const grn = db.grns[bill.grnId];
   return {
-    bill, grn, dealer: db.parties[bill.supplierId], receipt: bill.scrapReceiptId ? db.scrapReceipts[bill.scrapReceiptId] : undefined,
+    bill, grn, dealer: db.parties[bill.supplierId], receipt: withWeights(bill.scrapReceiptId ? db.scrapReceipts[bill.scrapReceiptId] : undefined, db),
     gstRate: db.items[SCRAP_ITEM]?.gstRate ?? 5, hsn: db.items[SCRAP_ITEM]?.hsn ?? '3915', balance: billBalance(bill), paid: billPaid(bill),
     gradeNames: Object.fromEntries(SCRAP_GRADES.map((g) => [g, gradeName(g)])),
   };
@@ -763,5 +768,5 @@ export function weighSlip(receiptId: string) {
   const db = getDb();
   const r = db.scrapReceipts[receiptId];
   if (!r || r.plant !== activePlant()) throw new NotFoundError(`Scrap receipt ${receiptId} not found`);
-  return { receipt: r, dealer: db.parties[r.dealerId], gatePass: db.gatePasses[r.gatePassId] };
+  return { receipt: withWeights(r, db), dealer: db.parties[r.dealerId], gatePass: db.gatePasses[r.gatePassId] };
 }

@@ -4,10 +4,10 @@
 
 **Blocked by:** 09 (Day Book, GST input register, RCM register and CSV export)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: story 72. Test ids: TC-MP22-xx.
 
-- [ ] Totals match the GST input and RCM registers for the same month
-- [ ] Each check shows a tick when clear and a count with a link when not
-- [ ] Selecting another month recomputes everything
+- [x] Totals match the GST input and RCM registers for the same month
+- [x] Each check shows a tick when clear and a count with a link when not
+- [x] Selecting another month recomputes everything

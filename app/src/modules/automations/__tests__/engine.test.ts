@@ -7,6 +7,9 @@ import { registerDemoApprovalType } from '@/modules/approvals/demoType';
 import { __unregisterApprovalType } from '@/modules/approvals/approval.registry';
 import { registerAutomationRule, __unregisterAutomationRule, onEvent } from '../rule.registry';
 import { DuplicateRegistrationError } from '@/lib/errors';
+import { quietMorningSummary } from '@/modules/tasks/__tests__/quiet';
+
+beforeEach(() => quietMorningSummary());
 
 const T = new Date('2026-12-23T12:00:00+05:30');
 

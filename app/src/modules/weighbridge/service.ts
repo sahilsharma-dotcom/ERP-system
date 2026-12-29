@@ -18,7 +18,7 @@ import { allDocs, docInfo, gatePassTargets, linkFields, slipOfDoc, type LinkTarg
 
 /**
  * Document type for register slips: PLX/WBS/26-27/0001, per plant and FY.
- * (`WS` stays with the scrap receipt's own gross weighing until ticket 12/13 merge the two.)
+ * (Slips opened by a Scrap receipt's gross weighing use `WS`; see scrapFlow.ts.)
  */
 export const WEIGH_SLIP_DOC = 'WBS';
 /** Who may capture weights. The register is visible to the same roles. */
@@ -208,7 +208,7 @@ export function link(id: string, input: LinkInput): SlipView {
       const ref: WeighDocRef = { type: input.doc.type, id: input.doc.id };
       const d = docInfo(db, ref, s.plant);
       if (!d) throw new NotFoundError(`${ref.type} ${ref.id} not found`);
-      if (ref.type === 'SCRAP_RECEIPT' && db.scrapReceipts[ref.id].gross === undefined) {
+      if (ref.type === 'SCRAP_RECEIPT' && !slipOfDoc(db, ref)) {
         throw new ValidationError(`${d.no} gets its weigh slip when it is weighed in the scrap weighbridge queue`, { field: 'doc' });
       }
       const other = slipOfDoc(db, ref);
@@ -243,7 +243,7 @@ export function linkTargets(slipId?: string): { documents: LinkTarget[]; gatePas
   const db = getDb();
   const plant = activePlant();
   const documents = allDocs(db, plant).filter((d) => {
-    if (d.type === 'SCRAP_RECEIPT' && db.scrapReceipts[d.id]?.gross === undefined) return false;
+    if (d.type === 'SCRAP_RECEIPT' && !slipOfDoc(db, { type: 'SCRAP_RECEIPT', id: d.id })) return false;
     const s = slipOfDoc(db, { type: d.type as WeighDocType, id: d.id });
     return !s || s.id === slipId;
   });

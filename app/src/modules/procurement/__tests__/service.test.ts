@@ -5,6 +5,7 @@ import { getStock } from '@/lib/stock';
 import { getDb, transact } from '@/store/db';
 import { addDays, istDate, today } from '@/lib/time';
 import { SCRAP_DEALERS } from '../seed';
+import { seedReceiptSlip } from '@/modules/weighbridge/scrapFlow';
 import {
   AlreadyBilledError, AlreadyPendingError, OverpaymentError, ReceiptLockedError, TareNotLessThanGrossError, VehicleAlreadyInsideError,
 } from '../errors';
@@ -344,6 +345,7 @@ describe('S-19 dealers', () => {
       r.id = newId;
       r.inAt = new Date(Date.now() - days * 86400000).toISOString();
       db.scrapReceipts[newId] = r;
+      seedReceiptSlip(db, r, { gross: 18450, grossAt: r.inAt, tare: 6200, tareAt: r.inAt });
     });
     copy(90, 'sr_old90');
     copy(91, 'sr_old91');

@@ -4,6 +4,7 @@ import { addDays, today } from '@/lib/time';
 import { asRole, loadFixture } from '@/test/helpers';
 import { summarise } from '../logic.summary';
 import type { WeighSlip } from '../types';
+import { withWeights } from '../scrapFlow';
 
 const slip = (p: Partial<WeighSlip>): WeighSlip => ({
   id: 'ws_x', plant: 'PLX', slipNo: 'X', vehicleNo: 'UK06AB1234', purpose: 'SCRAP_INWARD', firstWeight: 18000, firstAt: '2026-12-20T05:00:00Z', firstBy: 'WB',
@@ -73,7 +74,8 @@ describe('MP-15 demo weigh slips', () => {
     const db = getDb();
     const slips = Object.values(db.weighSlips ?? {});
     const of = (type: string, id: string) => slips.filter((s) => s.doc?.type === type && s.doc.id === id);
-    const receipts = Object.values(db.scrapReceipts).filter((r) => r.gross !== undefined);
+    // Ticket 13: a receipt's weights are read from its slip (withWeights).
+    const receipts = Object.values(db.scrapReceipts).map((r) => withWeights(r, db)).filter((r) => r.gross !== undefined);
     expect(receipts.length).toBeGreaterThan(50);
     for (const r of receipts) {
       const [s, ...more] = of('SCRAP_RECEIPT', r.id);
@@ -81,6 +83,7 @@ describe('MP-15 demo weigh slips', () => {
       expect(s, r.receiptNo).toBeDefined();
       expect(s.plant).toBe(r.plant);
       expect(s.slipNo).toBe(r.weighSlipNo);
+      expect(s.slipNo).toMatch(/\/WS\//);
       expect(s.purpose).toBe('SCRAP_INWARD');
       if (r.tare !== undefined) expect(s).toMatchObject({ status: 'COMPLETE', gross: r.gross, tare: r.tare, net: r.net });
       else expect(s).toMatchObject({ status: 'OPEN', firstWeight: r.gross });
@@ -117,7 +120,7 @@ describe('MP-15 demo weigh slips', () => {
     loadFixture('demo');
     asRole('WB', 'PLX');
     const { getDb } = await import('@/store/db');
-    const r = Object.values(getDb().scrapReceipts).find((x) => x.status === 'UNLOADED')!;
+    const r = withWeights(Object.values(getDb().scrapReceipts).find((x) => x.status === 'UNLOADED')!);
     await api.procurement.recordTare(r.id, 6400);
     const s = await api.weighbridge.slipFor('SCRAP_RECEIPT', r.id);
     expect(s).toMatchObject({ status: 'COMPLETE', gross: r.gross, tare: 6400, net: r.gross! - 6400 });
