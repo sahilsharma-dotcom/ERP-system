@@ -4,12 +4,12 @@
 
 **Blocked by:** 01 Expandable sidebar groups
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] TC-NA02-01 An open Accounts group shows the Entry, Books, GST and Setup headings with the right links under each
-- [ ] TC-NA02-02 Entries without a sub-section render as before (other groups are flat)
-- [ ] TC-NA02-03 Typing in "Find a screen" shows only matching links, in their groups, and opens those groups
-- [ ] TC-NA02-04 Groups without matches are hidden; "No screens match" when there are none
-- [ ] TC-NA02-05 Escape or clearing the box restores the remembered open and closed state, which searching never changes
-- [ ] TC-NA02-06 Enter navigates to the first match
-- [ ] TC-NA02-07 Only links the current Role can open are searched
+- [x] TC-NA02-01 An open Accounts group shows the Entry, Books, GST and Setup headings with the right links under each
+- [x] TC-NA02-02 Entries without a sub-section render as before (other groups are flat)
+- [x] TC-NA02-03 Typing in "Find a screen" shows only matching links, in their groups, and opens those groups
+- [x] TC-NA02-04 Groups without matches are hidden; "No screens match" when there are none
+- [x] TC-NA02-05 Escape or clearing the box restores the remembered open and closed state, which searching never changes
+- [x] TC-NA02-06 Enter navigates to the first match
+- [x] TC-NA02-07 Only links the current Role can open are searched

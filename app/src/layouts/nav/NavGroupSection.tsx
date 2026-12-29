@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { NavLink } from 'react-router-dom';
 import { ChevronRight, Circle } from 'lucide-react';
-import type { NavEntry } from '@/app/nav.registry';
+import { navSections, type NavEntry } from '@/app/nav.registry';
 import { cn } from '@/lib/utils';
 import { CountPill, NavBadge, useNavBadgeTotal } from '../NavBadge';
 import type { NavGroupView } from './useNavGroups';
@@ -30,7 +30,14 @@ export function NavItem({ entry, onNavigate }: { entry: NavEntry; onNavigate?: (
 export function NavGroupLinks({ group, onNavigate, id, className }: { group: NavGroupView; onNavigate?: () => void; id?: string; className?: string }) {
   return (
     <div id={id} role="group" aria-label={group.label} className={cn('space-y-0.5', className)}>
-      {group.items.map((n) => <NavItem key={n.id} entry={n} onNavigate={onNavigate} />)}
+      {navSections(group.id, group.items).map((sec) => sec.label === undefined
+        ? sec.items.map((n) => <NavItem key={n.id} entry={n} onNavigate={onNavigate} />)
+        : (
+          <div key={sec.label} role="group" aria-label={sec.label} className="space-y-0.5 pt-1.5 first:pt-0">
+            <div aria-hidden className="px-3 pb-0.5 text-[10.5px] font-medium uppercase tracking-[0.06em] text-faint">{sec.label}</div>
+            {sec.items.map((n) => <NavItem key={n.id} entry={n} onNavigate={onNavigate} />)}
+          </div>
+        ))}
     </div>
   );
 }

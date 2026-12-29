@@ -8,4 +8,4 @@ import { ExpenseVoucherPage } from './pages/ExpenseVoucherPage';
 registerRoute({ id: 'accounts.expenseNew', path: '/accounts/expense/new', element: ExpenseVoucherPage, roles: ACCOUNTS_ROLES, title: 'Direct expense' });
 registerRoute({ id: 'accounts.expenseEdit', path: '/accounts/expense/:id', element: ExpenseVoucherPage, roles: ACCOUNTS_ROLES, title: 'Direct expense' });
 
-registerNav({ id: 'accounts.expense', path: '/accounts/expense/new', label: 'Direct expense', group: 'accounts', icon: ReceiptText, order: 15 });
+registerNav({ id: 'accounts.expense', path: '/accounts/expense/new', label: 'Direct expense', group: 'accounts', section: 'Entry', icon: ReceiptText, order: 15 });

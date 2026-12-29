@@ -23,4 +23,4 @@ registerApprovalType({
 });
 
 registerRoute({ id: 'accounts.settings', path: '/accounts/settings', element: AccountsSettingsPage, roles: ACCOUNTS_ROLES, title: 'Accounts settings' });
-registerNav({ id: 'accounts.settings', path: '/accounts/settings', label: 'Accounts settings', group: 'accounts', icon: Settings2, order: 90 });
+registerNav({ id: 'accounts.settings', path: '/accounts/settings', label: 'Accounts settings', group: 'accounts', section: 'Setup', icon: Settings2, order: 90 });
