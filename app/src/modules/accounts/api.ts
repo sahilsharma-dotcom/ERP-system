@@ -3,6 +3,7 @@ import { apiCall } from '@/api/client';
 import type { PlantCode } from '@/types';
 import * as s from './service';
 import { receiptApi } from './receipt.api';
+import { expenseApi } from './expense.api';
 
 export const accountsApi = {
   /** The eight account heads in chart order. */
@@ -22,4 +23,5 @@ export const accountsApi = {
   std: (plant: PlantCode, code: s.StandardAccount): string => s.stdAccountId(plant, code),
   partyAccountId: (partyId: string): string => s.partyAccountId(partyId),
   ...receiptApi,
+  ...expenseApi,
 };
