@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS = (plant: PlantCode): PlantSettings => ({
   sortingTolerancePct: 0.5,
   unaccountedRemarkPct: 2,
   defaultBagsPerBale: 500,
+  dispatchWeightTolerancePct: 0.5,
   expenseApprovalThreshold: 25000,
 });
 
