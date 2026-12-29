@@ -1,6 +1,7 @@
 // Owned by the weighbridge module. Thin async wrappers (apiCall) over service.ts. Exposed as `api.weighbridge`.
 import { apiCall } from '@/api/client';
 import * as s from './service';
+import type { WeighDocType } from './types';
 
 export const weighbridgeApi = {
   /** Start a weighment (first weight). */
@@ -13,4 +14,12 @@ export const weighbridgeApi = {
   register: (f?: s.RegisterFilter) => apiCall(() => s.register(f)),
   slip: (id: string) => apiCall(() => s.slip(id)),
   openSlips: () => apiCall(() => s.openSlips()),
+  /** Link a slip to a gate pass and/or one document (ticket 12). `null` clears a link. */
+  link: (id: string, input: s.LinkInput) => apiCall(() => s.link(id, input)),
+  /** The slip linked to a document, or null. */
+  slipFor: (type: WeighDocType, docId: string) => apiCall(() => s.slipFor(type, docId)),
+  /** Slips with no document linked yet. */
+  unlinkedSlips: () => apiCall(() => s.unlinkedSlips()),
+  /** Documents (with no slip yet) and gate passes a slip can be linked to. */
+  linkTargets: (slipId?: string) => apiCall(() => s.linkTargets(slipId)),
 };
