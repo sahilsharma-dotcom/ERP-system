@@ -40,6 +40,21 @@ export function GroupBadge({ group, className }: { group: NavGroupView; classNam
   return <CountPill n={useNavBadgeTotal(group.items)} className={className} />;
 }
 
+/** Icon-tile tint per group, so each area is recognisable at a glance. The active group uses the brand gradient instead. */
+const GROUP_TONES: Record<string, string> = {
+  gate: 'bg-sky-50 text-sky-600 ring-sky-100',
+  procurement: 'bg-amber-50 text-amber-600 ring-amber-100',
+  production: 'bg-orange-50 text-orange-600 ring-orange-100',
+  quality: 'bg-violet-50 text-violet-600 ring-violet-100',
+  inventory: 'bg-teal-50 text-teal-600 ring-teal-100',
+  sales: 'bg-indigo-50 text-indigo-600 ring-indigo-100',
+  approvals: 'bg-rose-50 text-rose-600 ring-rose-100',
+  accounts: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
+  reports: 'bg-cyan-50 text-cyan-600 ring-cyan-100',
+  masters: 'bg-slate-100 text-slate-600 ring-slate-200',
+};
+const DEFAULT_TONE = 'bg-canvas text-ink-2 ring-line';
+
 /** One sidebar group: a header button that opens and closes its links. Overview renders links only. */
 export function NavGroupSection({ group, onToggle, onNavigate }: { group: NavGroupView; onToggle: () => void; onNavigate?: () => void }) {
   const listId = useId();
@@ -50,16 +65,31 @@ export function NavGroupSection({ group, onToggle, onNavigate }: { group: NavGro
     <div data-nav-group={group.id}>
       <button type="button" aria-expanded={group.open} aria-controls={listId} onClick={onToggle}
         className={cn(
-          'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors hover:bg-canvas',
-          group.active ? 'text-ink-2' : 'text-faint hover:text-ink-2',
+          'group/head flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-[13px] font-semibold tracking-[-0.005em] transition-colors',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-line',
+          group.open ? 'text-ink' : 'text-ink-2 hover:text-ink',
+          group.active ? 'bg-brand-soft/70' : 'hover:bg-canvas',
         )}>
-        <Icon aria-hidden className="size-3.5 shrink-0" />
-        <span className="flex-1 truncate">{group.label}</span>
+        <span aria-hidden className={cn(
+          'grid size-7 shrink-0 place-items-center rounded-lg ring-1 ring-inset transition-transform motion-safe:group-hover/head:scale-105',
+          group.active ? 'brand-gradient text-white ring-transparent shadow-sm' : (GROUP_TONES[group.id] ?? DEFAULT_TONE),
+        )}>
+          <Icon className="size-4" />
+        </span>
+        <span className="flex-1 leading-tight">{group.label}</span>
         <span className="sr-only">, {count} {count === 1 ? 'link' : 'links'}</span>
-        {!group.open && <GroupBadge group={group} className="h-4 min-w-4 px-1 text-[10px] tracking-normal" />}
-        <ChevronRight aria-hidden className={cn('size-3.5 shrink-0 motion-safe:transition-transform', group.open && 'rotate-90')} />
+        {!group.open && <GroupBadge group={group} className="h-5 min-w-5 px-1.5 text-[10.5px]" />}
+        <span aria-hidden className={cn(
+          'grid size-5 shrink-0 place-items-center rounded-md transition-colors',
+          group.open ? 'bg-canvas text-ink-2' : 'text-faint group-hover/head:text-ink-2',
+        )}>
+          <ChevronRight className={cn('size-3.5 motion-safe:transition-transform', group.open && 'rotate-90')} />
+        </span>
       </button>
-      {group.open && <NavGroupLinks id={listId} group={group} onNavigate={onNavigate} className="mt-1 motion-safe:animate-pop" />}
+      {group.open && (
+        <NavGroupLinks id={listId} group={group} onNavigate={onNavigate}
+          className="ml-[22px] mt-1 border-l border-line pl-2.5 motion-safe:animate-pop" />
+      )}
     </div>
   );
 }
