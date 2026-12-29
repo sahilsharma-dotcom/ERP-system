@@ -16,6 +16,7 @@ import { packagingApi, purchasingApi } from '@/modules/packaging/api';
 import { reportsApi } from '@/modules/reports/api';
 import { searchApi } from '@/modules/search/api';
 import { demoApi } from '@/modules/demo/api';
+import { weighbridgeApi } from '@/modules/weighbridge/api';
 
 export const api = {
   system: systemApi,
@@ -37,6 +38,7 @@ export const api = {
   reports: reportsApi,
   search: searchApi,
   demo: demoApi,
+  weighbridge: weighbridgeApi,
 };
 
 export type Api = typeof api;
