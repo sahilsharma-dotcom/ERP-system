@@ -51,7 +51,7 @@ describe('api.weighbridge', () => {
     await api.weighbridge.setFee(s.id, 200);
     expect((await api.weighbridge.register())[0].fee).toBe(200);
     await expect(api.weighbridge.start({ vehicleNo: 'UK06AB1234', purpose: 'SCRAP_INWARD', firstWeight: 18000, fee: 100 }))
-      .rejects.toMatchObject({ code: 'VALIDATION', message: 'A fee applies only to an Empty/Other weighment' });
+      .rejects.toMatchObject({ code: 'VALIDATION', message: 'A fee applies only to an Empty/Other weigh slip' });
     await expect(api.weighbridge.setFee(s.id, -1)).rejects.toMatchObject({ code: 'VALIDATION' });
   });
 

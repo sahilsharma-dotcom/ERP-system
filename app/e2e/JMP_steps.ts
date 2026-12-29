@@ -80,7 +80,7 @@ export const dispatchOfSo = (page: Page, soNo: string) =>
 export async function mpWeighShort(page: Page, d: DispatchRef): Promise<void> {
   await actAs(page, 'PLX', 'WB');
   await page.goto('/weighbridge');
-  await page.getByRole('button', { name: /New weighment/ }).click();
+  await page.getByRole('button', { name: /New weigh slip/ }).click();
   const start = page.getByRole('dialog');
   await start.getByLabel('Vehicle no.').fill(DISPATCH_VEHICLE);
   await start.getByLabel('Purpose').selectOption('SALES_DISPATCH');

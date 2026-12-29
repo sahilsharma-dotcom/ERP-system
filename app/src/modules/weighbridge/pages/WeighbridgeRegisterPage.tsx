@@ -73,7 +73,7 @@ export function WeighbridgeRegisterPage() {
   return (
     <div>
       <PageHeader eyebrow="Gate & Weighbridge" title="Weighbridge register" subtitle="Every truck weighed at this plant: scrap, RM, dispatches, scrap sales and outside weighings."
-        actions={canWeigh && <Button onClick={() => setStarting(true)}><Plus /> New weighment</Button>} />
+        actions={canWeigh && <Button onClick={() => setStarting(true)}><Plus /> New weigh slip</Button>} />
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiTile label="Slips" value={rows.length} decimals={0} />
         <KpiTile label="Open (1st weight only)" value={rows.length - done.length} decimals={0} />
@@ -153,7 +153,7 @@ function StartDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title="New weighment" description="Capture the first weight. The slip stays Open until the second weight."
+      <DialogContent title="New weigh slip" description="Capture the first weight. The slip stays Open until the second weight."
         footer={<>
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
           <Button onClick={() => void save()} disabled={!canSave} loading={pending}><Scale /> Save first weight</Button>

@@ -38,7 +38,7 @@ describe('MP-15 weighbridge summary page', () => {
 
   it('TC-MP15-05 an empty range shows an empty state, and the summary is in the Plant Head nav only', async () => {
     renderRoutes('/weighbridge/summary', ROUTES, { role: 'PH' });
-    expect(await screen.findByText('No weighments in this range')).toBeInTheDocument();
+    expect(await screen.findByText('No weigh slips in this range')).toBeInTheDocument();
     expect(screen.getByTestId('wb-sum-trucks')).toHaveTextContent('0');
     expect(visibleNav({ plant: 'PLX', role: 'PH' }).map((n) => n.path)).toContain('/weighbridge/summary');
     expect(visibleNav({ plant: 'PLX', role: 'GS' }).map((n) => n.path)).not.toContain('/weighbridge/summary');

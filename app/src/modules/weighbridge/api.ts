@@ -5,7 +5,7 @@ import type { WeighDocType } from './types';
 import * as sum from './summary';
 
 export const weighbridgeApi = {
-  /** Start a weighment (first weight). */
+  /** Start a weigh slip (first weight). */
   start: (input: s.StartInput) => apiCall(() => s.start(input)),
   /** Second weight: completes the slip; gross = max, tare = min. */
   recordSecond: (id: string, kg: number) => apiCall(() => s.recordSecond(id, kg)),

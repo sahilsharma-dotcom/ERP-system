@@ -24,11 +24,11 @@ export function WeighSlipPrintPage() {
         {s.remarks && <div><span className="text-ink-2">Remarks: </span>{s.remarks}</div>}
       </div>
       {open ? (
-        <PrintTable head={['Weighment', 'Weight', 'Date & time']}
+        <PrintTable head={['Weighing', 'Weight', 'Date & time']}
           rows={[['First weight', formatKg(s.firstWeight), formatDateTime(s.firstAt)], ['Second weight', '—', '—']]}
           foot={[['Net weight', 'Pending second weight', '']]} />
       ) : (
-        <PrintTable head={['Weighment', 'Weight', 'Date & time']}
+        <PrintTable head={['Weighing', 'Weight', 'Date & time']}
           rows={[['Gross (loaded)', formatKg(s.gross), formatDateTime(s.grossAt)], ['Tare (empty)', formatKg(s.tare), formatDateTime(s.tareAt)]]}
           foot={[['Net weight', formatKg(s.net), '']]} />
       )}

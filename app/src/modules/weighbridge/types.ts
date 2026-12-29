@@ -37,7 +37,7 @@ export interface WeighSlip {
   net?: number;
   grossAt?: string;
   tareAt?: string;
-  /** ₹ fee for an Empty/Other (third-party) weighment. */
+  /** ₹ fee for an Empty/Other (third-party) weighing. */
   fee?: number;
   remarks?: string;
   status: WeighSlipStatus;

@@ -79,7 +79,7 @@ export function WeighbridgeSummaryPage() {
       <Card>
         <CardHeader title="By day and purpose" subtitle="Net MT and trucks of completed weigh slips" icon={<Scale />} />
         {!loading && s && !s.days.length ? (
-          <EmptyState icon={<Scale />} title="No weighments in this range" message="Completed weigh slips appear here by day and purpose." />
+          <EmptyState icon={<Scale />} title="No weigh slips in this range" message="Completed weigh slips appear here by day and purpose." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]" aria-label="Weighbridge summary">

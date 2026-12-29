@@ -77,7 +77,7 @@ export interface SourceRef {
   no?: string;
 }
 
-/** One ledger entry. Derived from a source document; never edited. */
+/** One debit or credit line in an Account (a Posting). Derived from a source document; never edited. */
 export interface Posting {
   id: string;
   plant: PlantCode;

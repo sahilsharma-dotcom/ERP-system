@@ -1,4 +1,4 @@
-/** Pure weighbridge rules. Reuses the scrap weighment's weight validation and simulated capture. */
+/** Pure weighbridge rules. Reuses the scrap receipt's weight validation and simulated capture. */
 import { ValidationError } from '@/lib/errors';
 import { hasMaxDecimals } from '@/lib/validators';
 import { simulateWeight, validateWeight, WEIGHT_MAX, WEIGHT_MIN } from '@/modules/procurement/logic';

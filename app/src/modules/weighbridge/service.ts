@@ -42,7 +42,7 @@ function partyLabel(s: WeighSlip, db: Db = getDb()): string | undefined {
 
 function checkFee(purpose: WeighPurpose, fee: number | undefined): number | undefined {
   if (fee === undefined) return undefined;
-  if (purpose !== FEE_PURPOSE) throw new ValidationError('A fee applies only to an Empty/Other weighment', { field: 'fee' });
+  if (purpose !== FEE_PURPOSE) throw new ValidationError('A fee applies only to an Empty/Other weigh slip', { field: 'fee' });
   return validateFee(fee);
 }
 
@@ -60,7 +60,7 @@ export interface StartInput {
   remarks?: string;
 }
 
-/** Start a weighment: capture the first weight. The slip is Open until the second weight. */
+/** Start a weigh slip: capture the first weight. The slip is Open until the second weight. */
 export function start(input: StartInput): WeighSlip {
   requireRole(...WEIGH_ROLES);
   const vehicleNo = normaliseVehicleNo(input.vehicleNo ?? '');

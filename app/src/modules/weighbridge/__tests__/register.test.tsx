@@ -9,9 +9,9 @@ import { WeighSlipPrintPage } from '../pages/WeighSlipPrintPage';
 const ROUTES = { '/weighbridge': WeighbridgeRegisterPage, '/weighbridge/slips/:id/print': WeighSlipPrintPage };
 
 describe('Weighbridge register page', () => {
-  it('TC-MP11-20 the operator starts a weighment and sees it Open in the register', async () => {
+  it('TC-MP11-20 the operator starts a weigh slip and sees it Open in the register', async () => {
     const { user } = renderRoutes('/weighbridge', ROUTES, { role: 'WB' });
-    await user.click(await screen.findByRole('button', { name: /new weighment/i }));
+    await user.click(await screen.findByRole('button', { name: /new weigh slip/i }));
     const form = within(await screen.findByRole('dialog'));
     await user.type(form.getByLabelText('Vehicle no.'), 'UK06AB1234');
     await user.selectOptions(form.getByLabelText('Purpose'), 'RM_INWARD');
@@ -41,7 +41,7 @@ describe('Weighbridge register page', () => {
 
   it('TC-MP11-22 an out-of-range weight shows the validation message and blocks save', async () => {
     const { user } = renderRoutes('/weighbridge', ROUTES, { role: 'WB' });
-    await user.click(await screen.findByRole('button', { name: /new weighment/i }));
+    await user.click(await screen.findByRole('button', { name: /new weigh slip/i }));
     const form = within(await screen.findByRole('dialog'));
     await user.type(form.getByLabelText('First weight'), '75000');
     expect(form.getByRole('alert')).toHaveTextContent('First weight must be between 1,000 and 60,000 kg');
@@ -51,7 +51,7 @@ describe('Weighbridge register page', () => {
   it('TC-MP11-23 the fee field appears only for Empty/Other, and capture fills a valid reading', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     const { user } = renderRoutes('/weighbridge', ROUTES, { role: 'WB' });
-    await user.click(await screen.findByRole('button', { name: /new weighment/i }));
+    await user.click(await screen.findByRole('button', { name: /new weigh slip/i }));
     const form = within(await screen.findByRole('dialog'));
     expect(form.queryByLabelText('Fee')).not.toBeInTheDocument();
     await user.selectOptions(form.getByLabelText('Purpose'), 'OTHER');
