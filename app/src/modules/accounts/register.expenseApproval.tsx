@@ -4,8 +4,8 @@ import { registerApprovalType } from '@/modules/approvals/approval.registry';
 import { registerRoute } from '@/app/routes.registry';
 import { registerNav } from '@/app/nav.registry';
 import { ACCOUNTS_ROLES } from './service';
-import { EXPENSE_VOUCHER } from './expense.approval.service';
-import { onApproveExpense, onRejectExpense } from './expense.approval.handlers';
+import { applyApprovedRates, EXPENSE_VOUCHER, onRejectExpense } from './expense.approval.service';
+import { postExpense } from './expense.service';
 import { ExpenseApprovalDetail } from './components/ExpenseApprovalDetail';
 import { AccountsSettingsPage } from './pages/AccountsSettingsPage';
 
@@ -14,7 +14,11 @@ registerApprovalType({
   title: 'Expense voucher',
   tabLabel: 'Expenses',
   renderDetail: (item, ctx) => <ExpenseApprovalDetail item={item} readOnly={ctx.readOnly} setFinalValues={ctx.setFinalValues} />,
-  onApprove: onApproveExpense,
+  // Both run INSIDE the approvals transaction: a throw rolls back the decision and every voucher/posting write together.
+  onApprove: (item, ctx) => {
+    applyApprovedRates(item.refId, ctx.finalValues);
+    postExpense(item.refId, { approved: true });
+  },
   onReject: onRejectExpense,
 });
 

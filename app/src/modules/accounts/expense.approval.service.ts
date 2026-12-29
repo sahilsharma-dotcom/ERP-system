@@ -1,7 +1,7 @@
 /**
  * Expense voucher approval (ticket 03, spec stories 25–29). A Direct expense whose net amount is above the
  * plant's threshold goes to Pending approval instead of posting, and raises an "Expense voucher" approval
- * in the Plant Head's inbox. Approve posts it (see expense.approval.handlers.ts), reject returns it to Open.
+ * in the Plant Head's inbox. Approve posts it (see register.expenseApproval.tsx), reject returns it to Open.
  * "Is this voucher waiting?" is answered from the approvals, never from a copied field.
  */
 import { InvalidTransitionError, ValidationError } from '@/lib/errors';
