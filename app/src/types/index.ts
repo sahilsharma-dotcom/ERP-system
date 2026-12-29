@@ -61,6 +61,8 @@ export interface PlantSettings {
   defaultBagsPerBale: number;
   /** Ticket 16: automation rule switches and rule settings (optional; defaults come from each rule). */
   automations?: AutomationSettings;
+  /** Ticket 03: a Direct expense whose net amount is above this (₹) needs Plant Head approval. Missing = 25,000. */
+  expenseApprovalThreshold?: number;
 }
 
 // ───────────────────────────── Masters ─────────────────────────────

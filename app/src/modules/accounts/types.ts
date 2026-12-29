@@ -172,4 +172,8 @@ export interface DirectExpense {
   inputType: ExpenseInputType;
   lines: ExpenseLine[];
   totals: ExpenseTotals;
+  /** "Exps of Emp": the employee whose expense this is (ticket 03). */
+  expsOfEmp?: string;
+  /** "Aprov by Emp": the employee who approved it (ticket 03). */
+  aprovByEmp?: string;
 }
