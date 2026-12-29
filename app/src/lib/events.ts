@@ -19,6 +19,8 @@ export interface DomainEvents {
   'dispatch.created': { dispatchId: string; soId: string };
   'invoice.created': { invoiceId: string; soId?: string };
   'approval.decided': { approvalId: string; status: string };
+  'weighSlip.started': { slipId: string };
+  'weighSlip.completed': { slipId: string };
   [custom: string]: Record<string, unknown>;
 }
 

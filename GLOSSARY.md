@@ -58,6 +58,7 @@ _Avoid_: RGP, loan out
 
 **Weigh slip**:
 The weighbridge record of a truck's gross weight (loaded) and tare weight (empty). Net weight is the difference.
+Every truck weighed at the plant gets one, whatever it was weighed for (its purpose: Scrap inward, RM inward, Sales dispatch, Scrap sale or Empty/Other). It is captured as a first and a second weight; the higher is the gross and the lower the tare, so inward and outward trucks both work. A slip with only the first weight is **Open**. All slips at a plant form the **Weighbridge register**.
 _Avoid_: Weighment, kanta parchi
 
 **Scrap receipt**:

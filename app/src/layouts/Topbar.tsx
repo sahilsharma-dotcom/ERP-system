@@ -217,6 +217,7 @@ export function Topbar({ mobile }: { mobile?: boolean }) {
         <ShiftChip />
         <PlantSwitcher compact={mobile} />
         <RoleSwitcher compact={mobile} />
+        {listShellSlots('topbar-actions').map((sl) => <sl.component key={sl.id} />)}
         <ApprovalsBell />
         <UserMenu />
       </div>
