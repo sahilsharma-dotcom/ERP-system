@@ -4,11 +4,11 @@
 
 **Blocked by:** 10 (Accounts Demo data), 15 (Weighbridge summary and Demo data)
 
-**Status:** ready-for-agent
+**Status:** done
 
 Spec: Testing Decisions. Test ids: TC-MP23-xx.
 
-- [ ] The Playwright journey passes in Chromium against Demo data
-- [ ] The books invariant test passes for PLX and PLM
-- [ ] The full vitest suite, tsc and eslint are clean
-- [ ] GLOSSARY.md has the new terms: Account, Account head, Voucher, Direct expense, Posting, Cost centre, Weigh slip (sharpened), Debit note, Credit note, Hold, Automation rule
+- [x] The Playwright journey passes in Chromium against Demo data
+- [x] The books invariant test passes for PLX and PLM
+- [x] The full vitest suite, tsc and eslint are clean
+- [x] GLOSSARY.md has the new terms: Account, Account head, Voucher, Direct expense, Posting, Cost centre, Weigh slip (sharpened), Debit note, Credit note, Hold, Automation rule

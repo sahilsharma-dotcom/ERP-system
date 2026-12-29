@@ -59,7 +59,7 @@ _Avoid_: RGP, loan out
 **Weigh slip**:
 The weighbridge record of a truck's gross weight (loaded) and tare weight (empty). Net weight is the difference.
 Every truck weighed at the plant gets one, whatever it was weighed for (its purpose: Scrap inward, RM inward, Sales dispatch, Scrap sale or Empty/Other). It is captured as a first and a second weight; the higher is the gross and the lower the tare, so inward and outward trucks both work. A slip with only the first weight is **Open**. All slips at a plant form the **Weighbridge register**.
-A slip can be linked to a **Gate pass** and to one document (Scrap receipt, Dispatch, GRN or Scrap sale); a document has at most one slip. Weighing a **Scrap receipt** creates its slip, which follows the receipt and cannot be relinked.
+A slip can be linked to a **Gate pass** and to one document (Scrap receipt, Dispatch, GRN or Scrap sale); a document has at most one slip. Weighing a **Scrap receipt** creates its slip, which follows the receipt and cannot be relinked; the receipt's gross, tare and net are read from that slip and stored nowhere else. Slips from the Weighbridge register are numbered WBS, slips a Scrap receipt creates WS.
 A new slip links itself to the vehicle's open Gate pass when exactly one matches. An **Unusual tare** alert is raised when a vehicle's tare is off its average over at least 3 past visits by more than the plant's limit (default 2%).
 _Avoid_: Weighment, kanta parchi
 
@@ -225,6 +225,14 @@ _Avoid_: Entry, transaction
 A **Voucher** with any number of debit and credit lines that must balance, used for provisions, transfers and corrections. Code JV.
 _Avoid_: Journal entry, adjustment
 
+**Debit note**:
+A **Voucher** raised against a posted vendor document (usually a **Direct expense**) that reduces what we owe the party, for a short supply, a rate difference or a night billed twice. It debits the **Party account** and credits the expense. Code DBN.
+_Avoid_: DN (that code is the Dispatch note), purchase return
+
+**Credit note**:
+The mirror of a **Debit note**: a **Voucher** that increases what we owe a vendor party, or reduces what a customer owes us. Code CRN.
+_Avoid_: CN, sales return
+
 **Direct expense**:
 A **Voucher** booking a vendor bill that isn't a stock purchase (hotel, freight, repairs): Bill From party, Debit A/c (the expense), Credit A/c (the party by default) and item lines with RCM Y/N and Input Y/N. Code DE. A party's Bill No can be booked once per financial year.
 _Avoid_: Expense entry, petty bill
@@ -237,7 +245,7 @@ A **Direct expense** template (rent, electricity, security contract) with a freq
 _Avoid_: Standing order, scheduled voucher
 
 **Posting**:
-One debit or credit line in an **Account**, derived from a posted **Voucher** or other document and never edited. Every set of postings balances.
+One debit or credit line in an **Account**, derived from a posted **Voucher** or other document (a **Purchase bill**, **Tax invoice** or bill payment) and never edited. Every set of postings balances, so for each plant and any period the debits add up to the credits. Each document has exactly one posting set; cancelling it adds a reversing set instead of deleting anything.
 _Avoid_: Ledger entry, line item
 
 **Account statement**:
@@ -267,8 +275,16 @@ A job in the plant that decides which screens a person sees: Plant Head, Gate Se
 _Avoid_: User type, permission, profile
 
 **Approval**:
-A Plant Head decision needed before an out-of-policy action goes ahead: a scrap rate above the rate card, a sales discount above the limit, or an outward **Gate pass**.
+A Plant Head decision needed before an out-of-policy action goes ahead: a scrap rate above the rate card, a sales discount above the limit, an outward **Gate pass**, a **Direct expense** above the **Expense approval threshold**, a **Payment run** above its threshold, or releasing a **Hold**.
 _Avoid_: Authorisation, sign-off, request
+
+**Hold**:
+An **Approval** that stops a document's next step until the Plant Head decides: a **Payment hold** stops paying a **Purchase bill**, a **Weight hold** stops a **Gate pass** going OUT. Whether something is on hold is asked of the approvals inbox, never copied onto the document. Approving releases it.
+_Avoid_: Block, lock, freeze
+
+**Automation rule**:
+A named piece of background work the system does for a plant, switchable per plant, that runs on a schedule (the automation sweep) or when something happens (a weigh slip started, a bill created): draft a **Recurring voucher**, link a **Weigh slip**, raise a **Payment hold**, send the morning summary. Each firing is logged once per key, so running it twice acts once. Alerts go to the bell and messages to the mock outbox.
+_Avoid_: Job, trigger, bot, workflow
 
 ## Prototype
 
