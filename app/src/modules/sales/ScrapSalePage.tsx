@@ -10,6 +10,7 @@ import { Card, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/misc';
 import { formatDateTime, formatINR, formatKg, formatNumber } from '@/lib/format';
 import { salesApi } from './api';
+import { WeighSlipCard } from '@/modules/weighbridge/components/WeighSlipCard';
 
 /** S-76: one scrap sale — invoice, SCRAP gate pass, approval and gate status. */
 export function ScrapSalePage() {
@@ -93,6 +94,7 @@ export function ScrapSalePage() {
           </dl>
         </div>
       </div>
+      <WeighSlipCard docType="SCRAP_SALE" docId={sale.id} vehicleNo={sale.vehicleNo} />
     </div>
   );
 }
